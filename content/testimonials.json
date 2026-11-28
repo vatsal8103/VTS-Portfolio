@@ -1,0 +1,11 @@
+[
+  {
+    "id": "placeholder-1",
+    "name": "John Doe",
+    "role": "CTO",
+    "company": "Tech Startup",
+    "content": "Vatsal delivered an exceptional full-stack solution with clean code and great communication. His AI/ML integration skills are impressive.",
+    "avatar": "/media/testimonials/john-doe.jpg",
+    "order": 1
+  }
+]

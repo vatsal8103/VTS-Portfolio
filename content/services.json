@@ -1,0 +1,50 @@
+[
+  {
+    "id": "fullstack-dev",
+    "slug": "full-stack-development",
+    "title": "Full Stack Development",
+    "description": "Responsive web applications using React.js, Next.js, and Node.js. From architecture design to deployment, I build scalable full-stack solutions with modern tech stacks.",
+    "icon": "code",
+    "features": [
+      "React.js / Next.js Applications",
+      "Node.js / Express Backend APIs",
+      "Database Design (PostgreSQL, MongoDB)",
+      "Authentication & Authorization",
+      "RESTful & GraphQL APIs",
+      "Docker & Cloud Deployment"
+    ],
+    "order": 1
+  },
+  {
+    "id": "aiml-dev",
+    "slug": "ai-ml-development",
+    "title": "AI/ML Development",
+    "description": "AI-powered applications and machine learning integrations using Python. From data preprocessing to model deployment, I build intelligent solutions that solve real problems.",
+    "icon": "brain",
+    "features": [
+      "Machine Learning Models (scikit-learn, PyTorch)",
+      "Computer Vision & NLP",
+      "Vision-Language Models",
+      "Model Training & Optimization",
+      "MLOps & Model Deployment",
+      "Data Pipeline Engineering"
+    ],
+    "order": 2
+  },
+  {
+    "id": "frontend-dev",
+    "slug": "frontend-development",
+    "title": "Frontend Development",
+    "description": "Interactive and responsive interfaces using HTML, CSS, JavaScript, and React.js. Crafting pixel-perfect UIs with smooth animations and excellent user experience.",
+    "icon": "layout",
+    "features": [
+      "React.js / Next.js Development",
+      "TypeScript & Modern JavaScript",
+      "Tailwind CSS / Styled Components",
+      "GSAP & Framer Motion Animations",
+      "Responsive & Accessible Design",
+      "Performance Optimization"
+    ],
+    "order": 3
+  }
+]

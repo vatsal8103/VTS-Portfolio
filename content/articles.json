@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Getting Started with Next.js 15 and React 19",
+    "slug": "nextjs-15-react-19-getting-started",
+    "date": "2025-01-15",
+    "excerpt": "Explore the new features in Next.js 15 and React 19, including the App Router improvements, Server Components, and the new useOptimistic hook.",
+    "coverImage": "/media/articles/nextjs-15-cover.jpg",
+    "tags": ["Next.js", "React", "TypeScript", "Web Development"],
+    "readTime": "8 min read",
+    "draft": false
+  },
+  {
+    "title": "Building AI-Powered Applications with Python",
+    "slug": "building-ai-applications-python",
+    "date": "2025-02-20",
+    "excerpt": "A comprehensive guide to building machine learning powered web applications using Python, FastAPI, and modern ML libraries.",
+    "coverImage": "/media/articles/ai-python-cover.jpg",
+    "tags": ["Python", "AI/ML", "FastAPI", "Machine Learning"],
+    "readTime": "12 min read",
+    "draft": false
+  },
+  {
+    "title": "Optimizing Web Performance with GSAP and Lenis",
+    "slug": "optimizing-performance-gsap-lenis",
+    "date": "2025-03-10",
+    "excerpt": "Learn how to create buttery-smooth animations and scroll experiences using GSAP ScrollTrigger and Lenis smooth scrolling.",
+    "coverImage": "/media/articles/gsap-lenis-cover.jpg",
+    "tags": ["GSAP", "Lenis", "Animation", "Performance"],
+    "readTime": "10 min read",
+    "draft": false
+  }
+]

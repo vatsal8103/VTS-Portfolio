@@ -1,0 +1,123 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "error": "Something went wrong",
+    "retry": "Retry",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "readMore": "Read more",
+    "viewProject": "View project",
+    "viewOnGitHub": "View on GitHub",
+    "liveDemo": "Live demo",
+    "sourceCode": "Source code",
+    "technologies": "Technologies",
+    "role": "Role",
+    "year": "Year",
+    "type": "Type",
+    "description": "Description",
+    "features": "Features",
+    "contact": "Contact",
+    "email": "Email",
+    "location": "Location",
+    "timezone": "Timezone",
+    "availability": "Availability",
+    "socials": "Social",
+    "send": "Send",
+    "sending": "Sending...",
+    "sent": "Sent!",
+    "name": "Name",
+    "message": "Message",
+    "subject": "Subject"
+  },
+  "navigation": {
+    "home": "Home",
+    "work": "Work",
+    "insights": "Insights",
+    "about": "About",
+    "contact": "Contact",
+    "services": "Services",
+    "menu": "Menu",
+    "close": "Close"
+  },
+  "hero": {
+    "greeting": "Hi, I'm",
+    "name": "Vatsal Chauhan",
+    "role": "Full Stack Developer | AI/ML Enthusiast",
+    "cta": "View my work",
+    "scrollDown": "Scroll down"
+  },
+  "work": {
+    "title": "Selected Work",
+    "subtitle": "Projects I've built and contributed to",
+    "viewAll": "View all projects",
+    "noProjects": "No projects yet",
+    "latestWork": "Latest Work",
+    "showAll": "Show all"
+  },
+  "about": {
+    "title": "About Me",
+    "shortBio": "Full Stack Developer skilled in React.js, Next.js, Node.js, and Python, with an interest in AI/ML and building practical applications.",
+    "longBio": "I am a Computer Science and Engineering student specializing in AI at SSIPMT, affiliated with CSVTU. I enjoy building full-stack applications and exploring AI/ML technologies to solve real-world problems. My interests include web development, machine learning, and data structures and algorithms.",
+    "experience": "Experience",
+    "education": "Education",
+    "skills": "Skills",
+    "clients": "Clients & Collaborations",
+    "testimonials": "Testimonials",
+    "aboutMe": "About me",
+    "moreAbout": "More about me",
+    "asFreelancer": "As a freelancer I worked with"
+  },
+  "insights": {
+    "title": "Insights",
+    "subtitle": "Articles, tutorials, and thoughts on development",
+    "readTime": "min read",
+    "noArticles": "No articles yet"
+  },
+  "clients": {
+    "title": "Clients",
+    "subtitle": "Trusted by amazing teams and individuals"
+  },
+  "testimonials": {
+    "title": "What people say",
+    "subtitle": "Testimonials from clients and colleagues",
+    "caseStudy": "View case study"
+  },
+  "contact": {
+    "title": "Get in Touch",
+    "subtitle": "Open to internships, collaborations, networking, and software engineering opportunities.",
+    "formTitle": "Send a message",
+    "formDescription": "I'd love to hear from you. Send me a message and I'll respond as soon as possible.",
+    "successTitle": "Message sent!",
+    "successDescription": "Thanks for reaching out. I'll get back to you soon.",
+    "emailDirectly": "Or email me directly at",
+    "availability": "Currently available for:"
+  },
+  "services": {
+    "title": "Services",
+    "subtitle": "What I can do for you",
+    "fullStack": "Full Stack Development",
+    "aiMl": "AI/ML Development",
+    "frontend": "Frontend Development",
+    "viewDetails": "View details",
+    "hireMe": "Hire me for this service"
+  },
+  "footer": {
+    "rights": "All rights reserved.",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "cookies": "Cookie Policy",
+    "madeWith": "Built with Next.js, GSAP, and Lenis"
+  },
+  "nowPlaying": {
+    "title": "Now Playing",
+    "nothingPlaying": "Nothing playing",
+    "listeningOn": "Listening on"
+  },
+  "clock": {
+    "timezone": "Timezone"
+  },
+  "preloader": {
+    "loading": "Loading portfolio..."
+  }
+}

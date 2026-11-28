@@ -1,0 +1,11 @@
+[
+  {
+    "id": "placeholder-1",
+    "name": "Client Project",
+    "logo": "/media/clients/client-1.svg",
+    "website": "#",
+    "description": "Custom web application development",
+    "project": "Full Stack Development",
+    "order": 1
+  }
+]

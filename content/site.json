@@ -1,0 +1,15 @@
+{
+  "name": "Vatsal Chauhan",
+  "role": "Full Stack Developer | AI/ML Enthusiast",
+  "location": "Raipur, India",
+  "timezone": "Asia/Kolkata",
+  "email": "vatsalchauhan8103@gmail.com",
+  "shortBio": "Full Stack Developer skilled in React.js, Next.js, Node.js, and Python, with an interest in AI/ML and building practical applications.",
+  "longBio": "I am a Computer Science and Engineering student specializing in AI at SSIPMT, affiliated with CSVTU. I enjoy building full-stack applications and exploring AI/ML technologies to solve real-world problems. My interests include web development, machine learning, and data structures and algorithms.",
+  "availability": "Open to internships, collaborations, networking, and software engineering opportunities.",
+  "socials": {
+    "linkedin": "https://www.linkedin.com/in/vatsal-chauhan-653354329/",
+    "github": "https://github.com/vatsal8103",
+    "leetcode": "https://leetcode.com/u/vatsal8103/"
+  }
+}

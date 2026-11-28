@@ -1,0 +1,15 @@
+[
+  {
+    "id": "techonet",
+    "company": "Techonet Private Limited",
+    "role": "Trainee / Intern",
+    "startDate": "2024-06",
+    "endDate": "2024-12",
+    "description": "Worked on full-stack web development projects and AI/ML integrations. Contributed to client projects involving React.js, Next.js, Node.js, and Python-based machine learning solutions.",
+    "logo": "/media/experience/techonet-logo.png",
+    "location": "Remote",
+    "type": "internship",
+    "technologies": ["React.js", "Next.js", "Node.js", "Python", "Machine Learning", "PostgreSQL", "Docker"],
+    "order": 1
+  }
+]
