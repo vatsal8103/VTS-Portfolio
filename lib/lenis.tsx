@@ -5,7 +5,10 @@ import Lenis, { type LenisOptions, type ScrollToOptions } from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-gsap.registerPlugin(ScrollTrigger);
+// Only register ScrollTrigger on client side
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 interface LenisContextValue {
   lenis: Lenis | null;
@@ -16,12 +19,16 @@ interface LenisContextValue {
 
 const LenisContext = createContext<LenisContextValue | null>(null);
 
+const defaultLenisContext: LenisContextValue = {
+  lenis: null,
+  stop: () => {},
+  start: () => {},
+  scrollTo: () => {},
+};
+
 export function useLenis(): LenisContextValue {
   const context = useContext(LenisContext);
-  if (!context) {
-    throw new Error('useLenis must be used within a LenisProvider');
-  }
-  return context;
+  return context || defaultLenisContext;
 }
 
 interface LenisProviderProps {
@@ -79,19 +86,17 @@ export function LenisProvider({ children, options = {} }: LenisProviderProps) {
     lenis.on('scroll', ScrollTrigger.update);
 
     // Use GSAP ticker for the render loop
-    gsap.ticker.add((time: number) => {
+    const updateTicker = (time: number) => {
       if (!isStoppedRef.current) {
         lenis.raf(time * 1000); // GSAP time is in seconds, Lenis expects milliseconds
       }
-    });
+    };
+
+    gsap.ticker.add(updateTicker);
 
     // Cleanup
     return () => {
-      gsap.ticker.remove((time: number) => {
-        if (!isStoppedRef.current) {
-          lenis.raf(time * 1000);
-        }
-      });
+      gsap.ticker.remove(updateTicker);
       lenis.destroy();
       lenisRef.current = null;
     };

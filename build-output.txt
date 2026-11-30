@@ -1,0 +1,10 @@
+
+> vts-portfolio@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.29
+   - Experiments (use with caution):
+     ⨯ mdxRs
+
+   Creating an optimized production build ...
+Warning: Contentlayer might not work as expected on Windows

@@ -3,14 +3,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { locales, defaultLocale, type Locale } from '@/i18n';
+import { locales, defaultLocale, type Locale } from '@/lib/i18n';
 import { useTranslations, useLocale } from 'next-intl';
 import { useTheme } from '@/hooks/useReducedMotion';
 import { gsap } from 'gsap';
 import { useLenis } from '@/lib/lenis';
-import { SplitText } from 'gsap/SplitText';
-
-gsap.registerPlugin(SplitText);
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import type { SiteConfig } from '@/lib/schema';
 
 interface NavItem {
   href: string;
@@ -18,11 +17,15 @@ interface NavItem {
   count?: number;
 }
 
-export function Header() {
+interface HeaderProps {
+  siteConfig: SiteConfig;
+}
+
+export function Header({ siteConfig }: HeaderProps) {
   const pathname = usePathname();
   const locale = useLocale() as Locale;
-  const t = useTranslations('common');
-  const { theme, toggleTheme } = useTheme();
+  const t = useTranslations();
+  const { theme } = useTheme();
   const { stop, start } = useLenis();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -71,32 +74,40 @@ export function Header() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [mobileMenuOpen]);
 
-  // Split text animation for logo
+  // Logo animation without SplitText
   const logoRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     const logo = logoRef.current;
     if (!logo) return;
 
-    const split = SplitText.create(logo, { type: 'chars', charsClass: 'logo-char' });
+    // Wrap each character in a span for animation
+    const text = logo.textContent || '';
+    logo.innerHTML = text.split('').map((char, i) =>
+      `<span class="logo-char" style="display:inline-block;transition:transform 0.5s cubic-bezier(0.16,1,0.3,1);transform-origin:bottom;">${char === ' ' ? '&nbsp;' : char}</span>`
+    ).join('');
+
+    const chars = logo.querySelectorAll('.logo-char');
 
     const handleMouseEnter = () => {
-      gsap.to(split.chars, {
-        yPercent: -100,
-        duration: 0.5,
-        stagger: 0.02,
-        ease: 'power3.out',
-        onComplete: () => {
-          gsap.set(split.chars, { yPercent: 100 });
-          gsap.to(split.chars, { yPercent: 0, duration: 0.5, stagger: 0.02, ease: 'power3.out' });
-        },
+      chars.forEach((char, i) => {
+        const el = char as HTMLElement;
+        gsap.to(el, {
+          yPercent: -100,
+          duration: 0.5,
+          delay: i * 0.02,
+          ease: 'power3.out',
+          onComplete: () => {
+            gsap.set(el, { yPercent: 100 });
+            gsap.to(el, { yPercent: 0, duration: 0.5, delay: i * 0.02, ease: 'power3.out' });
+          },
+        });
       });
     };
 
     logo.addEventListener('mouseenter', handleMouseEnter);
     return () => {
       logo.removeEventListener('mouseenter', handleMouseEnter);
-      split.revert();
     };
   }, []);
 
@@ -185,31 +196,10 @@ export function Header() {
           {/* Right side: Theme toggle + Locale + Mobile menu button */}
           <div className="flex items-center gap-4 relative z-10">
             {/* Theme Toggle */}
-            <button
-              onClick={toggleTheme}
-              className="p-2 rounded-full transition-colors hover:bg-bg-2/50"
+            <ThemeToggle
+              className="hover:bg-bg-2/50"
               style={{ color: 'var(--bg)', backgroundColor: 'rgba(255,255,255,0.1)' }}
-              aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-              aria-pressed={theme === 'dark'}
-            >
-              {theme === 'light' ? (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              ) : (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="5" />
-                  <line x1="12" y1="1" x2="12" y2="3" />
-                  <line x1="12" y1="21" x2="12" y2="23" />
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                  <line x1="1" y1="12" x2="3" y2="12" />
-                  <line x1="21" y1="12" x2="23" y2="12" />
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-                </svg>
-              )}
-            </button>
+            />
 
             {/* Locale Selector */}
             <div className="relative">
@@ -276,6 +266,7 @@ export function Header() {
         getLocalizedHref={getLocalizedHref}
         stopLenis={stop}
         startLenis={start}
+        siteConfig={siteConfig}
       />
     </header>
   );
@@ -297,6 +288,7 @@ interface MobileMenuProps {
   getLocalizedHref: (href: string) => string;
   stopLenis: () => void;
   startLenis: () => void;
+  siteConfig: SiteConfig;
 }
 
 function MobileMenu({
@@ -308,17 +300,10 @@ function MobileMenu({
   getLocalizedHref,
   stopLenis,
   startLenis,
+  siteConfig,
 }: MobileMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
-  const t = useTranslations('common');
-  const siteConfig = {
-    email: 'vatsalchauhan8103@gmail.com',
-    socials: {
-      github: 'https://github.com/vatsal8103',
-      linkedin: 'https://www.linkedin.com/in/vatsal-chauhan-653354329/',
-      leetcode: 'https://leetcode.com/u/vatsal8103/',
-    },
-  };
+  const t = useTranslations();
 
   // Handle Lenis stop/start and focus trap
   useEffect(() => {

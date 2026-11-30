@@ -1,13 +1,4 @@
-import { validateContent } from '@/lib/schema';
-import * as z from 'zod';
 import {
-  siteConfigSchema,
-  projectsSchema,
-  experiencesSchema,
-  clientsSchema,
-  testimonialsSchema,
-  servicesSchema,
-  articlesSchema,
   type SiteConfig,
   type Project,
   type Experience,
@@ -17,7 +8,18 @@ import {
   type ArticleFrontmatter,
 } from '@/lib/schema';
 
-// Content cache
+// Re-export types for external use
+export type {
+  SiteConfig,
+  Project,
+  Experience,
+  Client,
+  Testimonial,
+  Service,
+  ArticleFrontmatter,
+};
+
+// Content cache (populated by loadAllContent from content-server.ts)
 let contentCache: {
   site: SiteConfig | null;
   projects: Project[];
@@ -35,48 +37,6 @@ let contentCache: {
   services: [],
   articles: [],
 };
-
-// Load JSON content with validation
-async function loadJSON<T>(path: string, schema: z.ZodSchema<T>): Promise<T> {
-  try {
-    const response = await fetch(path, { cache: 'no-store' });
-    if (!response.ok) {
-      throw new Error(`Failed to load ${path}: ${response.statusText}`);
-    }
-    const data = await response.json();
-    return validateContent(schema, data);
-  } catch (error) {
-    console.error(`Error loading content from ${path}:`, error);
-    throw error;
-  }
-}
-
-/**
- * Load all content with validation
- * Call this at build time or in server components
- */
-export async function loadAllContent() {
-  // Load all content and cast to manual types (validation applies defaults at runtime)
-  const site = await loadJSON('/content/site.json', siteConfigSchema) as SiteConfig;
-  const projects = await loadJSON('/content/projects.json', projectsSchema) as Project[];
-  const experience = await loadJSON('/content/experience.json', experiencesSchema) as Experience[];
-  const clients = await loadJSON('/content/clients.json', clientsSchema) as Client[];
-  const testimonials = await loadJSON('/content/testimonials.json', testimonialsSchema) as Testimonial[];
-  const services = await loadJSON('/content/services.json', servicesSchema) as Service[];
-  const articles = await loadJSON('/content/articles.json', articlesSchema) as ArticleFrontmatter[];
-
-  contentCache = {
-    site,
-    projects,
-    experience,
-    clients,
-    testimonials,
-    services,
-    articles,
-  };
-
-  return contentCache;
-}
 
 /**
  * Get cached content (for client-side usage)
@@ -183,17 +143,7 @@ export function getSkills(): string[] {
   return Array.from(skillsSet).sort();
 }
 
-// Server-side content loading (for build-time validation)
-export async function loadContentServer() {
-  // These imports will be evaluated at build time
-  // In production, you'd use fs.readFileSync or similar
-  const site = validateContent(siteConfigSchema, await import('@/content/site.json').then(m => m.default)) as SiteConfig;
-  const projects = validateContent(projectsSchema, await import('@/content/projects.json').then(m => m.default)) as Project[];
-  const experience = validateContent(experiencesSchema, await import('@/content/experience.json').then(m => m.default)) as Experience[];
-  const clients = validateContent(clientsSchema, await import('@/content/clients.json').then(m => m.default)) as Client[];
-  const testimonials = validateContent(testimonialsSchema, await import('@/content/testimonials.json').then(m => m.default)) as Testimonial[];
-  const services = validateContent(servicesSchema, await import('@/content/services.json').then(m => m.default)) as Service[];
-  const articles = validateContent(articlesSchema, await import('@/content/articles.json').then(m => m.default)) as ArticleFrontmatter[];
-
-  return { site, projects, experience, clients, testimonials, services, articles };
+// Server-side function to populate the cache (called from content-server.ts)
+export function __setContentCache(cache: typeof contentCache) {
+  contentCache = cache;
 }

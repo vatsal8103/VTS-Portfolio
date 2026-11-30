@@ -107,7 +107,22 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
     "cookies": "Cookie Policy",
-    "madeWith": "Built with Next.js, GSAP, and Lenis"
+    "madeWith": "Built with Next.js, GSAP, and Lenis",
+    "contact": "Contact",
+    "availability": "Available for new opportunities",
+    "email": "Email",
+    "copyEmail": "Copy email",
+    "copied": "Copied!",
+    "startProject": "Start a project",
+    "services": "Services",
+    "social": "Social",
+    "nowPlaying": "Now Playing",
+    "lastPlayed": "Last played",
+    "reading": "Reading",
+    "cookieSettings": "Cookie Settings",
+    "localeSwitch": "Language",
+    "localeEn": "EN",
+    "localeHi": "HI"
   },
   "nowPlaying": {
     "title": "Now Playing",

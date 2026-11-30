@@ -4,22 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { getExperience, getClients } from '@/lib/content';
 import { useTranslations } from 'next-intl';
 import { motionTokens, getEase } from '@/lib/motion';
 import Image from 'next/image';
+import type { Experience, Client, SiteConfig } from '@/lib/schema';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface ExperienceRowProps {
-  experience: {
-    id: string;
-    company: string;
-    role: string;
-    startDate: string;
-    endDate?: string;
-    logo?: string;
-  };
+  experience: Experience;
   index: number;
   total: number;
 }
@@ -213,11 +206,15 @@ function ExperienceRow({ experience, index, total }: ExperienceRowProps) {
   );
 }
 
-export function ExperiencePreview() {
+interface ExperiencePreviewProps {
+  experience: Experience[];
+  clients: Client[];
+  siteConfig?: SiteConfig;
+}
+
+export function ExperiencePreview({ experience, clients, siteConfig }: ExperiencePreviewProps) {
   const reducedMotion = useReducedMotion();
-  const t = useTranslations('common');
-  const experience = getExperience();
-  const clients = getClients();
+  const t = useTranslations();
 
   const sectionRef = useRef<HTMLDivElement>(null);
 

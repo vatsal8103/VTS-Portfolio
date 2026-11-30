@@ -107,7 +107,22 @@
     "privacy": "गोपनीयता नीति",
     "terms": "सेवा की शर्तें",
     "cookies": "कुकी नीति",
-    "madeWith": "Next.js, GSAP, और Lenis के साथ बनाया गया"
+    "madeWith": "Next.js, GSAP, और Lenis के साथ बनाया गया",
+    "contact": "संपर्क",
+    "availability": "नए अवसरों के लिए उपलब्ध",
+    "email": "ईमेल",
+    "copyEmail": "ईमेल कॉपी करें",
+    "copied": "कॉपी हो गया!",
+    "startProject": "प्रोजेक्ट शुरू करें",
+    "services": "सेवाएं",
+    "social": "सोशल",
+    "nowPlaying": "अभी चल रहा है",
+    "lastPlayed": "पिछला खेला गया",
+    "reading": "पढ़ रहे हैं",
+    "cookieSettings": "कुकी सेटिंग्स",
+    "localeSwitch": "भाषा",
+    "localeEn": "EN",
+    "localeHi": "HI"
   },
   "nowPlaying": {
     "title": "अभी चल रहा है",

@@ -6,7 +6,6 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useLenis } from '@/lib/lenis';
-import { getClients } from '@/lib/content';
 import type { Client } from '@/lib/schema';
 import { useTranslations } from 'next-intl';
 import { getEase } from '@/lib/motion';
@@ -15,6 +14,7 @@ import Image from 'next/image';
 gsap.registerPlugin(ScrollTrigger);
 
 interface ClientsPreviewProps {
+  clients: Client[];
   variant?: 'grid' | 'marquee';
 }
 
@@ -286,10 +286,9 @@ function ClientCell({
   );
 }
 
-export function ClientsPreview({ variant = 'grid' }: ClientsPreviewProps) {
+export function ClientsPreview({ clients, variant = 'grid' }: ClientsPreviewProps) {
   const reducedMotion = useReducedMotion();
-  const t = useTranslations('common');
-  const clients = getClients();
+  const t = useTranslations();
   const lenis = useLenis();
   const sectionRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);

@@ -6,17 +6,20 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSplitText } from '@/lib/split-text';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { getSiteConfig } from '@/lib/content';
 import { useTranslations } from 'next-intl';
 import { motionTokens, getEase, getDuration } from '@/lib/motion';
 import Image from 'next/image';
+import type { SiteConfig } from '@/lib/schema';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function AboutPreview() {
+interface AboutPreviewProps {
+  siteConfig: SiteConfig;
+}
+
+export function AboutPreview({ siteConfig }: AboutPreviewProps) {
   const reducedMotion = useReducedMotion();
-  const t = useTranslations('common');
-  const siteConfig = getSiteConfig();
+  const t = useTranslations();
 
   const shortBio = siteConfig?.shortBio || 'Full Stack Developer skilled in React.js, Next.js, Node.js, and Python, with an interest in AI/ML and building practical applications.';
   const longBio = siteConfig?.longBio || 'I am a Computer Science and Engineering student specializing in AI at SSIPMT, affiliated with CSVTU. I enjoy building full-stack applications and exploring AI/ML technologies to solve real-world problems. My interests include web development, machine learning, and data structures and algorithms.';

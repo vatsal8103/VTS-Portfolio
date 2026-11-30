@@ -1,132 +1,78 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter_Tight, JetBrains_Mono } from 'next/font/google';
-import '@/app/globals.css';
-import { LenisProvider } from '@/lib/lenis';
-import { Preloader } from '@/components/layout/Preloader';
+import { notFound } from 'next/navigation';
+import { NextIntlClientProvider } from 'next-intl';
+import { getMessages, setRequestLocale } from 'next-intl/server';
+import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
 import { PageTransition } from '@/components/layout/PageTransition';
-import { CustomCursor } from '@/components/ui/CustomCursor';
-import { getSiteConfig } from '@/lib/content';
+import { loadAllContent } from '@/lib/content-server';
+import { generateBaseMetadata, viewport as baseViewport } from '@/lib/metadata';
+import { locales, isValidLocale } from '@/lib/i18n';
 
-// Fonts
-const displayFont = Inter_Tight({
-  subsets: ['latin'],
-  variable: '--font-display',
-  display: 'swap',
-  weight: ['400', '500', '600'],
-});
+export const viewport = baseViewport;
 
-const monoFont = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-mono',
-  display: 'swap',
-  weight: ['400', '500'],
-});
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }));
+}
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Vatsal Chauhan | Full Stack Developer & AI/ML Enthusiast',
-    template: '%s | Vatsal Chauhan',
-  },
-  description: 'Full Stack Developer skilled in React.js, Next.js, Node.js, and Python, with an interest in AI/ML and building practical applications.',
-  keywords: ['Full Stack Developer', 'React', 'Next.js', 'Node.js', 'Python', 'AI/ML', 'Machine Learning', 'TypeScript'],
-  authors: [{ name: 'Vatsal Chauhan' }],
-  creator: 'Vatsal Chauhan',
-  publisher: 'Vatsal Chauhan',
-  robots: 'index, follow',
-  openGraph: {
-    type: 'website',
-    locale: 'en_US',
-    url: 'https://vatsalchauhan.dev',
-    siteName: 'Vatsal Chauhan Portfolio',
-    title: 'Vatsal Chauhan | Full Stack Developer & AI/ML Enthusiast',
-    description: 'Full Stack Developer skilled in React.js, Next.js, Node.js, and Python, with an interest in AI/ML and building practical applications.',
-    images: [
-      {
-        url: '/og-image.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'Vatsal Chauhan Portfolio',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Vatsal Chauhan | Full Stack Developer & AI/ML Enthusiast',
-    description: 'Full Stack Developer skilled in React.js, Next.js, Node.js, and Python, with an interest in AI/ML and building practical applications.',
-    images: ['/og-image.jpg'],
-  },
-  verification: {
-    google: 'google-site-verification-code',
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const { site } = await loadAllContent();
+  const siteConfig = site || {
+    name: 'Vatsal Chauhan',
+    role: 'Full Stack Developer | AI/ML Enthusiast',
+    shortBio: 'Full Stack Developer skilled in React.js, Next.js, Node.js, and Python, with an interest in AI/ML and building practical applications.',
+  };
+  return generateBaseMetadata({
+    title: siteConfig.name,
+    description: siteConfig.shortBio,
+    path: `/${locale}`,
+  });
+}
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F4F1EA' },
-    { media: '(prefers-color-scheme: dark)', color: '#0D0D0C' },
-  ],
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 5,
-};
-
-export default function RootLayout({
+export default async function LocaleLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
-  const siteConfig = getSiteConfig();
-  const name = siteConfig?.name || 'Vatsal Chauhan';
-  const city = siteConfig?.location?.split(',')[0] || 'Raipur';
+  const { locale } = await params;
+
+  if (!isValidLocale(locale)) {
+    notFound();
+  }
+
+  setRequestLocale(locale);
+
+  const messages = await getMessages();
+
+  const { site, services } = await loadAllContent();
+  const siteConfig = site || {
+    name: 'Vatsal Chauhan',
+    role: 'Full Stack Developer | AI/ML Enthusiast',
+    shortBio: 'Full Stack Developer skilled in React.js, Next.js, Node.js, and Python, with an interest in AI/ML and building practical applications.',
+  };
 
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-      </head>
-      <body
-        className={`${displayFont.variable} ${monoFont.variable} font-display antialiased`}
-        style={{
-          backgroundColor: 'var(--bg)',
-          color: 'var(--ink)',
-        }}
-      >
-        {/* Skip to content link */}
-        <a href="#main" className="skip-link">
-          Skip to content
-        </a>
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      {/* Header - persists across page transitions */}
+      <Header siteConfig={siteConfig} />
 
-        {/* Lenis Provider for smooth scroll */}
-        <LenisProvider>
-          {/* Preloader - rendered first, above everything */}
-          <Preloader name={name} city={city} onComplete={() => {}} />
+      {/* Page Transition Wrapper - only animates main content */}
+      <PageTransition>
+        {/* Main content */}
+        <main id="main" className="relative z-10" tabIndex={-1}>
+          {children}
+        </main>
+      </PageTransition>
 
-          {/* Page Transition Wrapper */}
-          <PageTransition>
-            {/* Main content */}
-            <main id="main" className="relative z-10">
-              {children}
-            </main>
-          </PageTransition>
-
-          {/* Custom Cursor - rendered last, above everything except preloader */}
-          <CustomCursor />
-        </LenisProvider>
-
-        {/* No-script fallback for preloader */}
-        <noscript>
-          <style dangerouslySetInnerHTML={{
-            __html: `
-              .preloader-overlay { display: none !important; }
-              html[data-loading] { overflow: auto !important; }
-              body { opacity: 1 !important; cursor: auto !important; }
-            `
-          }} />
-        </noscript>
-      </body>
-    </html>
+      {/* Footer - persists across page transitions */}
+      <Footer siteConfig={siteConfig} services={services} />
+    </NextIntlClientProvider>
   );
 }

@@ -5,14 +5,17 @@ import Link from 'next/link';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Reveal } from '@/components/motion/Reveal';
-import { getSiteConfig } from '@/lib/content';
 import { useTranslations } from 'next-intl';
+import type { SiteConfig } from '@/lib/schema';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function ContactCTA() {
-  const t = useTranslations('common');
-  const siteConfig = getSiteConfig();
+interface ContactCTAProps {
+  siteConfig?: SiteConfig;
+}
+
+export function ContactCTA({ siteConfig }: ContactCTAProps) {
+  const t = useTranslations();
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {

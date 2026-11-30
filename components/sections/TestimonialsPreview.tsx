@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { gsap } from 'gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { getTestimonials } from '@/lib/content';
 import type { Testimonial } from '@/lib/schema';
 import { useTranslations } from 'next-intl';
 import { getEase } from '@/lib/motion';
@@ -12,6 +11,7 @@ import Link from 'next/link';
 gsap.registerPlugin();
 
 interface TestimonialsPreviewProps {
+  testimonials: Testimonial[];
   autoPlay?: boolean;
   autoPlayInterval?: number;
 }
@@ -387,10 +387,9 @@ function TestimonialSlide({
   );
 }
 
-export function TestimonialsPreview({ autoPlay = true, autoPlayInterval = 8000 }: TestimonialsPreviewProps) {
+export function TestimonialsPreview({ testimonials, autoPlay = true, autoPlayInterval = 8000 }: TestimonialsPreviewProps) {
   const reducedMotion = useReducedMotion();
-  const t = useTranslations('common');
-  const testimonials = getTestimonials();
+  const t = useTranslations();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isInteracted, setIsInteracted] = useState(false);
   const [isHovered, setIsHovered] = useState(false);

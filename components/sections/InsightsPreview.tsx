@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { getArticles } from '@/lib/content';
 import { useTranslations } from 'next-intl';
 import { motionTokens, getEase } from '@/lib/motion';
 import Image from 'next/image';
+import type { ArticleFrontmatter } from '@/lib/schema';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -23,15 +23,7 @@ function getArticleRotation(slug: string): number {
 }
 
 interface ArticleRowProps {
-  article: {
-    slug: string;
-    title: string;
-    date: string;
-    excerpt: string;
-    coverImage?: string;
-    tags: string[];
-    readTime?: string;
-  };
+  article: ArticleFrontmatter;
   index: number;
   isActive: boolean;
   onActivate: () => void;
@@ -181,10 +173,13 @@ function ArticleRow({ article, index, isActive, onActivate, onDeactivate }: Arti
   );
 }
 
-export function InsightsPreview() {
+interface InsightsPreviewProps {
+  articles: ArticleFrontmatter[];
+}
+
+export function InsightsPreview({ articles }: InsightsPreviewProps) {
   const reducedMotion = useReducedMotion();
-  const t = useTranslations('common');
-  const articles = getArticles();
+  const t = useTranslations();
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [lastHoveredIndex, setLastHoveredIndex] = useState(0);

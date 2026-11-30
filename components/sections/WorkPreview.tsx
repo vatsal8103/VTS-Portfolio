@@ -7,21 +7,17 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSplitText } from '@/lib/split-text';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTranslations } from 'next-intl';
-import { getProjects } from '@/lib/content';
 import { motionTokens, getEase, getDuration } from '@/lib/motion';
 import Image from 'next/image';
+import type { Project, SiteConfig } from '@/lib/schema';
 
-gsap.registerPlugin(ScrollTrigger);
+// Only register ScrollTrigger on client side
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 interface ProjectCardProps {
-  project: {
-    id: string;
-    slug: string;
-    title: string;
-    type: string;
-    year?: string;
-    thumbnail?: string;
-  };
+  project: Project;
   index: number;
   isEven: boolean;
 }
@@ -229,13 +225,9 @@ function ProjectCard({ project, index, isEven }: ProjectCardProps) {
             alt=""
             fill
             sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] scale-110"
             style={{
               transformOrigin: 'center center',
-              height: '115%',
-              width: '115%',
-              top: '-7.5%',
-              left: '-7.5%',
             }}
             loading="lazy"
           />
@@ -281,10 +273,14 @@ function ProjectCard({ project, index, isEven }: ProjectCardProps) {
   );
 }
 
-export function WorkPreview() {
+interface WorkPreviewProps {
+  projects: Project[];
+  siteConfig?: SiteConfig;
+}
+
+export function WorkPreview({ projects, siteConfig }: WorkPreviewProps) {
   const reducedMotion = useReducedMotion();
-  const t = useTranslations('common');
-  const projects = getProjects();
+  const t = useTranslations('work');
 
   // Get 7 most recent projects (sorted by order, then take first 7)
   const recentProjects = projects.slice(0, 7);
@@ -293,7 +289,7 @@ export function WorkPreview() {
   const { elementRef: h2Ref, words: h2Words } = useSplitText({
     type: 'words',
     wordClass: 'split-word',
-    ariaLabel: t('work.latestWork') || 'Latest Work',
+    ariaLabel: t('latestWork') || 'Latest Work',
   });
 
   // Cast the ref to HTMLHeadingElement for the h2 element ref
@@ -338,7 +334,7 @@ export function WorkPreview() {
             className="text-h2 font-medium leading-[1.1]"
             style={{ color: 'var(--ink)', fontFamily: 'var(--font-display)' }}
           >
-            {t('work.latestWork') || 'Latest Work'}
+            {t('latestWork') || 'Latest Work'}
           </h2>
 
           {/* Show All Link with text-roll hover */}
@@ -350,10 +346,10 @@ export function WorkPreview() {
           >
             <span className="relative overflow-hidden">
               <span className="block transition-transform duration-600 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-[-100%]">
-                {t('work.showAll') || 'Show all'}
+                {t('showAll') || 'Show all'}
               </span>
               <span className="absolute top-full left-0 block transition-transform duration-600 ease-[cubic-bezier(0.16,1,0.3,1)]">
-                {t('work.showAll') || 'Show all'}
+                {t('showAll') || 'Show all'}
               </span>
             </span>
             {/* Arrow icon translates 6px on hover */}

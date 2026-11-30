@@ -1,17 +1,20 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useSplitText } from '@/lib/split-text';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTranslations } from 'next-intl';
-import { getSiteConfig } from '@/lib/content';
-import { motionTokens, getEase, getDuration, getStagger } from '@/lib/motion';
+import { getEase } from '@/lib/motion';
+import type { SiteConfig } from '@/lib/schema';
 
-gsap.registerPlugin(ScrollTrigger);
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
-// Live Clock Component
+// Live Local Clock
 function LiveClock({ timeZone, city, country }: { timeZone: string; city: string; country: string }) {
   const [time, setTime] = useState('--:--');
   const [colonVisible, setColonVisible] = useState(true);
@@ -29,291 +32,446 @@ function LiveClock({ timeZone, city, country }: { timeZone: string; city: string
       setTime(formatter.format(now));
     };
 
-    // Initial update
     updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, [timeZone]);
 
-    // Calculate delay to next minute boundary
-    const now = new Date();
-    const secondsUntilNextMinute = 60 - now.getSeconds();
-    const delayMs = secondsUntilNextMinute * 1000;
-
-    // First update at minute boundary
-    const initialTimeout = setTimeout(() => {
-      updateTime();
-      // Then update every minute
-      const interval = setInterval(updateTime, 60000);
-      return () => clearInterval(interval);
-    }, delayMs);
-
-    // Colon blink (every 1s)
-    const blinkInterval = setInterval(() => {
-      if (!reducedMotion) {
-        setColonVisible(prev => !prev);
-      }
-    }, 1000);
-
-    return () => {
-      clearTimeout(initialTimeout);
-      clearInterval(blinkInterval);
-    };
-  }, [timeZone, reducedMotion]);
+  useEffect(() => {
+    if (reducedMotion) return;
+    const blink = setInterval(() => setColonVisible(v => !v), 1000);
+    return () => clearInterval(blink);
+  }, [reducedMotion]);
 
   const [hours, minutes] = time.split(':');
 
   return (
-    <span className="font-mono text-xs uppercase tracking-wider" style={{ color: 'var(--ink-2)' }}>
+    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-mono text-xs uppercase tracking-wider backdrop-blur-md"
+      style={{ backgroundColor: 'var(--bg-2)', color: 'var(--ink-2)', border: '1px solid var(--line)' }}>
+      <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse" />
       <span>{hours}</span>
-      <span
-        style={{
-          opacity: colonVisible ? 1 : 0.2,
-          transition: 'opacity 0.5s ease',
-        }}
-        aria-hidden="true"
-      >
-        :
-      </span>
+      <span style={{ opacity: colonVisible ? 1 : 0.2, transition: 'opacity 0.3s' }}>:</span>
       <span>{minutes}</span>
-      <span className="ml-2">{city}</span>
-      <span className="ml-1 opacity-50">{country}</span>
-    </span>
+      <span className="opacity-60">• {city}, {country}</span>
+    </div>
   );
 }
 
-// Availability Dot Component
-function AvailabilityDot({ text }: { text: string }) {
+// Availability Status Badge
+function AvailabilityBadge({ text }: { text: string }) {
   const reducedMotion = useReducedMotion();
-  const dotRef = useRef<HTMLSpanElement>(null);
+  const pulseRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (reducedMotion) return;
-    const dot = dotRef.current;
-    if (!dot) return;
+    const el = pulseRef.current;
+    if (!el) return;
 
     const ctx = gsap.context(() => {
-      gsap.to(dot, {
-        scale: 2.4,
+      gsap.to(el, {
+        scale: 2.2,
         opacity: 0,
-        duration: 1.8,
-        ease: 'power2.out',
+        duration: 2,
         repeat: -1,
-        repeatDelay: 0,
+        ease: 'power2.out',
       });
-    }, dot);
+    }, el);
 
     return () => ctx.revert();
   }, [reducedMotion]);
 
   return (
-    <span className="inline-flex items-center gap-2" style={{ color: 'var(--ink-2)' }}>
-      <span
-        ref={dotRef}
-        className="relative w-2 h-2 rounded-full"
-        style={{
-          backgroundColor: 'var(--accent)',
-          transformOrigin: 'center',
-        }}
-        aria-hidden="true"
-      >
-        <span
-          className="absolute inset-0 rounded-full"
-          style={{
-            backgroundColor: 'var(--accent)',
-            opacity: 0.4,
-            transformOrigin: 'center',
-          }}
-          aria-hidden="true"
-        />
+    <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full font-mono text-xs uppercase tracking-wider backdrop-blur-md"
+      style={{ backgroundColor: 'var(--bg-2)', color: 'var(--ink-2)', border: '1px solid var(--line)' }}>
+      <span className="relative flex h-2 w-2">
+        <span ref={pulseRef} className="absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-75" />
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]" />
       </span>
-      <span className="font-mono text-xs uppercase tracking-wider">
-        {text}
-      </span>
-    </span>
+      <span>{text}</span>
+    </div>
   );
 }
 
-// Scroll Cue Component
-function ScrollCue() {
+// Animated Scroll Mouse Cue
+function ScrollExploreCue() {
   const reducedMotion = useReducedMotion();
-  const lineRef = useRef<HTMLDivElement>(null);
+  const wheelRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (reducedMotion) return;
-    const line = lineRef.current;
-    if (!line) return;
+    const wheel = wheelRef.current;
+    if (!wheel) return;
 
     const ctx = gsap.context(() => {
-      gsap.to(line, {
-        scaleY: 1,
-        duration: 0.8,
-        ease: 'power2.inOut',
-        yoyo: true,
+      gsap.to(wheel, {
+        y: 6,
+        opacity: 0,
+        duration: 1.4,
         repeat: -1,
-        repeatDelay: 0,
+        ease: 'power2.inOut',
       });
-    }, line);
+    }, wheel);
 
     return () => ctx.revert();
   }, [reducedMotion]);
 
+  const scrollToWork = () => {
+    const workSection = document.getElementById('work');
+    if (workSection) {
+      workSection.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
-    <div
-      ref={lineRef}
-      className="absolute bottom-8 left-1/2 -translate-x-1/2 w-px h-10 origin-bottom"
-      style={{
-        backgroundColor: 'var(--accent)',
-        transformOrigin: 'bottom center',
-        opacity: reducedMotion ? 1 : 0,
-      }}
-      aria-hidden="true"
-    />
+    <button
+      onClick={scrollToWork}
+      className="group inline-flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-left cursor-pointer transition-opacity hover:opacity-100"
+      style={{ color: 'var(--ink-2)' }}
+      aria-label="Scroll to explore work"
+    >
+      <div className="w-5 h-8 rounded-full border-2 border-current flex justify-center pt-1.5 transition-colors group-hover:border-[var(--accent)]">
+        <span ref={wheelRef} className="w-1 h-1.5 rounded-full bg-current group-hover:bg-[var(--accent)]" />
+      </div>
+      <span className="group-hover:text-[var(--accent)] transition-colors">Scroll to explore</span>
+    </button>
   );
 }
 
-export function Hero() {
+interface HeroProps {
+  siteConfig: SiteConfig;
+}
+
+export function Hero({ siteConfig }: HeroProps) {
   const reducedMotion = useReducedMotion();
-  const t = useTranslations('common');
-  const siteConfig = getSiteConfig();
+  const t = useTranslations();
+
+  const heroRef = useRef<HTMLElement>(null);
+  const leftColRef = useRef<HTMLDivElement>(null);
+  const visualCardRef = useRef<HTMLDivElement>(null);
+  const glowOrbRef = useRef<HTMLDivElement>(null);
+  const floatingBadge1Ref = useRef<HTMLDivElement>(null);
+  const floatingBadge2Ref = useRef<HTMLDivElement>(null);
 
   const name = siteConfig?.name || 'Vatsal Chauhan';
   const role = siteConfig?.role || 'Full Stack Developer | AI/ML Enthusiast';
-  const tagline = siteConfig?.shortBio || 'Full Stack Developer skilled in React.js, Next.js, Node.js, and Python, with an interest in AI/ML and building practical applications.';
-  const availability = siteConfig?.availability || 'Open to internships, collaborations, networking, and software engineering opportunities.';
+  const availability = 'Available for internships & collaborations';
   const timezone = siteConfig?.timezone || 'Asia/Kolkata';
   const city = siteConfig?.location?.split(',')[0] || 'Raipur';
   const country = siteConfig?.location?.split(',')[1]?.trim() || 'India';
 
-  // Split h1 into lines
-  const { elementRef: h1Ref, lines: h1Lines } = useSplitText({
-    type: 'lines',
-    lineClass: 'split-line',
-    ariaLabel: `${name}. ${role}`,
-  });
+  // 3D Parallax Tilt Effect on Mouse Move
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (reducedMotion || !visualCardRef.current) return;
+    const card = visualCardRef.current;
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
 
-  // Split subline into words
-  const { elementRef: sublineRef, words: sublineWords } = useSplitText({
-    type: 'words',
-    wordClass: 'split-word',
-    ariaLabel: tagline,
-  });
+    gsap.to(card, {
+      rotationY: x * 0.04,
+      rotationX: -y * 0.04,
+      transformPerspective: 1000,
+      ease: 'power1.out',
+      duration: 0.5,
+    });
 
-  // Cast refs for specific element types
-  const h1RefTyped = h1Ref as React.RefObject<HTMLHeadingElement | null>;
-  const sublineRefTyped = sublineRef as React.RefObject<HTMLParagraphElement | null>;
+    if (floatingBadge1Ref.current) {
+      gsap.to(floatingBadge1Ref.current, {
+        x: x * 0.06,
+        y: y * 0.06,
+        duration: 0.6,
+        ease: 'power1.out',
+      });
+    }
 
-  // Meta row ref
-  const metaRef = useRef<HTMLDivElement>(null);
+    if (floatingBadge2Ref.current) {
+      gsap.to(floatingBadge2Ref.current, {
+        x: -x * 0.05,
+        y: -y * 0.05,
+        duration: 0.6,
+        ease: 'power1.out',
+      });
+    }
+  }, [reducedMotion]);
 
-  // Hero intro animation
+  const handleMouseLeave = useCallback(() => {
+    if (reducedMotion || !visualCardRef.current) return;
+    gsap.to(visualCardRef.current, {
+      rotationY: 0,
+      rotationX: 0,
+      duration: 0.8,
+      ease: 'elastic.out(1, 0.4)',
+    });
+    if (floatingBadge1Ref.current) {
+      gsap.to(floatingBadge1Ref.current, { x: 0, y: 0, duration: 0.8, ease: 'power2.out' });
+    }
+    if (floatingBadge2Ref.current) {
+      gsap.to(floatingBadge2Ref.current, { x: 0, y: 0, duration: 0.8, ease: 'power2.out' });
+    }
+  }, [reducedMotion]);
+
+  // Entrance & Scroll Animation Timeline
   useEffect(() => {
     if (reducedMotion) return;
 
     const ctx = gsap.context(() => {
-      // Initial states
-      gsap.set(h1Lines, { yPercent: 110 });
-      gsap.set(sublineWords, { yPercent: 110, opacity: 0 });
-      gsap.set(metaRef.current, { y: 20, opacity: 0 });
-      gsap.set('header', { yPercent: -100 });
-
+      // Entrance animation
       const tl = gsap.timeline({
-        defaults: {
-          ease: getEase('outExpo', false),
-        },
+        defaults: { ease: 'cubic-bezier(0.16, 1, 0.3, 1)' }
       });
 
-      // 1. h1 lines yPercent 110 → 0, .95s, stagger .1, ease-out-expo
-      tl.to(h1Lines, {
-        yPercent: 0,
-        duration: 0.95,
-        stagger: 0.1,
-      });
+      tl.fromTo(
+        '.hero-stagger-item',
+        { y: 60, opacity: 0 },
+        { y: 0, opacity: 1, duration: 1, stagger: 0.08, delay: 0.2 }
+      );
 
-      // 2. Subline words reveal, stagger .03, delayed by .35s
-      tl.to(sublineWords, {
-        yPercent: 0,
-        opacity: 1,
-        duration: 0.6,
-        stagger: 0.03,
-      }, '-=0.35');
+      if (visualCardRef.current) {
+        tl.fromTo(
+          visualCardRef.current,
+          { scale: 0.92, opacity: 0, y: 40 },
+          { scale: 1, opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' },
+          '-=0.8'
+        );
+      }
 
-      // 3. Meta row fades up (y 20 → 0, opacity), delayed by .7s
-      tl.to(metaRef.current, {
-        y: 0,
-        opacity: 1,
-        duration: 0.6,
-      }, '-=0.7');
+      if (glowOrbRef.current) {
+        tl.fromTo(
+          glowOrbRef.current,
+          { scale: 0.5, opacity: 0 },
+          { scale: 1, opacity: 0.85, duration: 1.5, ease: 'power2.out' },
+          '-=1.2'
+        );
+      }
 
-      // 4. Header fades in from y -100% → 0 at 1.0s
-      tl.to('header', {
-        yPercent: 0,
-        duration: 0.7,
-        ease: getEase('soft', false),
-      }, '1.0');
+      // Scroll Parallax Scrub
+      if (heroRef.current && visualCardRef.current) {
+        gsap.to(visualCardRef.current, {
+          y: -80,
+          scale: 0.96,
+          opacity: 0.85,
+          scrollTrigger: {
+            trigger: heroRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 1.2,
+          },
+        });
 
-      return () => tl.kill();
-    }, h1RefTyped.current ?? undefined);
+        if (leftColRef.current) {
+          gsap.to(leftColRef.current, {
+            y: -40,
+            opacity: 0.6,
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 1,
+            },
+          });
+        }
+      }
+    }, heroRef);
 
     return () => ctx.revert();
-  }, [h1Lines, sublineWords, reducedMotion]);
+  }, [reducedMotion]);
 
   return (
     <section
+      ref={heroRef}
       id="hero"
-      className="relative flex items-end"
+      className="relative flex flex-col justify-between overflow-hidden min-h-[100svh]"
       style={{
-        minHeight: '100svh',
-        paddingTop: '18vh',
+        paddingTop: 'clamp(90px, 14vh, 140px)',
+        paddingBottom: 'clamp(32px, 5vh, 60px)',
         backgroundColor: 'var(--bg)',
       }}
-      aria-labelledby="hero-heading"
+      aria-label="Hero Introduction"
     >
-      <div className="container-portfolio w-full">
-        <div className="flex flex-col h-full justify-between">
-          {/* Main Content */}
-          <div className="mb-12 lg:mb-16">
-            {/* H1: Name + Role */}
+      {/* Background ambient orange glow orb */}
+      <div
+        ref={glowOrbRef}
+        className="absolute top-1/4 right-[5%] w-[450px] lg:w-[650px] h-[450px] lg:h-[650px] rounded-full pointer-events-none blur-[120px] -z-0"
+        style={{
+          background: 'radial-gradient(circle, rgba(255, 90, 54, 0.28) 0%, rgba(255, 87, 34, 0.08) 50%, transparent 75%)',
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Decorative vector background curves inspired by uploaded banner */}
+      <svg
+        className="absolute top-10 right-0 w-[55%] h-[90%] pointer-events-none opacity-20 -z-0 hidden md:block"
+        viewBox="0 0 700 700"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <circle cx="450" cy="350" r="280" stroke="var(--accent)" strokeWidth="1" strokeDasharray="4 6" />
+        <circle cx="450" cy="350" r="380" stroke="var(--accent)" strokeWidth="0.75" />
+        <circle cx="450" cy="350" r="480" stroke="var(--accent)" strokeWidth="0.5" />
+      </svg>
+
+      <div className="container-portfolio relative z-10 w-full my-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          
+          {/* Left Column: Typography & Badges */}
+          <div ref={leftColRef} className="lg:col-span-7 flex flex-col justify-center">
+            
+            {/* Top Tag & Connect CTA */}
+            <div className="hero-stagger-item flex flex-wrap items-center justify-between gap-4 mb-6">
+              <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider px-3.5 py-1.5 rounded-full"
+                style={{ backgroundColor: 'var(--bg-2)', color: 'var(--ink)', border: '1px solid var(--line)' }}>
+                <span className="text-[var(--accent)] font-bold text-sm leading-none">&lt;/&gt;</span>
+                <span>Full Stack Developer</span>
+              </div>
+
+              <Link
+                href="/contact"
+                className="group relative inline-flex items-center gap-2 px-5 py-2 rounded-full font-mono text-xs uppercase tracking-wider overflow-hidden transition-all duration-300 hover:shadow-lg"
+                style={{
+                  backgroundColor: 'var(--ink)',
+                  color: 'var(--bg)',
+                  border: '1px solid var(--ink)',
+                }}
+                data-cursor="link"
+              >
+                <span className="relative z-10 transition-transform duration-300 group-hover:translate-x-0.5">Let&apos;s Connect</span>
+                <span className="relative z-10 transition-transform duration-300 group-hover:translate-x-1">→</span>
+                <span
+                  className="absolute inset-0 bg-[var(--accent)] translate-y-full transition-transform duration-300 ease-out group-hover:translate-y-0"
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+
+            {/* Greeting */}
+            <div className="hero-stagger-item flex items-center gap-3 mb-3">
+              <span className="font-mono text-xs md:text-sm font-semibold uppercase tracking-[0.2em]" style={{ color: 'var(--accent)' }}>
+                HELLO, I&apos;M
+              </span>
+              <span className="h-[1.5px] w-12 bg-[var(--accent)] opacity-80" />
+            </div>
+
+            {/* Main Name Heading with Melon-style Monumental Typography */}
             <h1
-              ref={h1RefTyped}
               id="hero-heading"
-              className="text-hero font-medium leading-[0.95] max-w-[90%] mb-6"
-              style={{
-                color: 'var(--ink)',
-                fontFamily: 'var(--font-display)',
-              }}
+              className="hero-stagger-item font-semibold tracking-tight text-[clamp(2.75rem,7.5vw,7.5rem)] leading-[0.92] mb-6"
+              style={{ fontFamily: 'var(--font-display)', color: 'var(--ink)' }}
             >
-              {name}
-              <br />
-              <span className="font-normal text-[0.7em]">{role}</span>
+              <span className="block">Vatsal</span>
+              <span className="block text-[var(--accent)] relative inline-block">
+                Chauhan
+                <span className="inline-block w-3 h-[0.14em] ml-1 bg-[var(--accent)] align-baseline animate-pulse" />
+              </span>
             </h1>
 
-            {/* Subline */}
+            {/* Subtitle / Core Strengths */}
             <p
-              ref={sublineRefTyped}
-              className="text-h3 leading-[1.0] max-w-2xl"
+              className="hero-stagger-item text-base sm:text-lg md:text-xl font-normal leading-relaxed max-w-xl mb-8"
               style={{ color: 'var(--ink-2)' }}
             >
-              {tagline}
+              Full Stack Developer &bull; C++ Enthusiast &bull; Problem Solver specializing in intelligent, motion-driven web applications and scalable modern systems.
             </p>
+
+            {/* Status Pills */}
+            <div className="hero-stagger-item flex flex-wrap items-center gap-3">
+              <AvailabilityBadge text={availability} />
+              <LiveClock timeZone={timezone} city={city} country={country} />
+            </div>
           </div>
 
-          {/* Meta Row */}
+          {/* Right Column: Visual Portrait Card with 3D Tilt & Badges */}
           <div
-            ref={metaRef}
-            className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-8 lg:pb-12"
-            style={{ willChange: 'transform, opacity' }}
+            className="lg:col-span-5 relative flex justify-center lg:justify-end"
+            onMouseMove={handleMouseMove}
+            onMouseLeave={handleMouseLeave}
           >
-            {/* Live Clock */}
-            <LiveClock
-              timeZone={timezone}
-              city={city}
-              country={country}
-            />
+            {/* Card Container */}
+            <div
+              ref={visualCardRef}
+              className="relative w-full max-w-[420px] aspect-[4/5] rounded-[32px] p-2.5 shadow-2xl transition-shadow duration-500 hover:shadow-orange-500/20"
+              style={{
+                backgroundColor: 'var(--bg-2)',
+                border: '1px solid var(--line)',
+                transformStyle: 'preserve-3d',
+              }}
+            >
+              {/* Inner clipping container */}
+              <div className="relative w-full h-full rounded-[24px] overflow-hidden bg-gradient-to-b from-[#1b1b1d] to-[#0d0d0f]">
+                {/* Ambient orange glow in card */}
+                <div
+                  className="absolute bottom-[-10%] right-[-10%] w-[260px] h-[260px] rounded-full blur-[70px] pointer-events-none"
+                  style={{ background: 'radial-gradient(circle, #FF5A36 0%, transparent 70%)' }}
+                />
 
-            {/* Availability */}
-            <AvailabilityDot text={availability} />
+                {/* Portrait Image */}
+                <Image
+                  src="/media/hero/vatsal-portrait.jpg"
+                  alt="Vatsal Chauhan portrait"
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 90vw, 420px"
+                  className="object-cover object-top transition-transform duration-700 hover:scale-105"
+                />
+
+                {/* Subtle vignette gradient overlay */}
+                <div
+                  className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/80 via-transparent to-black/10"
+                  aria-hidden="true"
+                />
+
+                {/* Bottom glassmorphic name strip */}
+                <div className="absolute bottom-4 left-4 right-4 p-3 rounded-[16px] backdrop-blur-md bg-black/40 border border-white/10 flex items-center justify-between text-white">
+                  <div>
+                    <p className="font-semibold text-sm leading-tight">Vatsal Chauhan</p>
+                    <p className="font-mono text-[10px] text-[var(--accent)] tracking-wider uppercase">AI/ML & Full Stack</p>
+                  </div>
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" title="Active Developer" />
+                </div>
+              </div>
+
+              {/* Floating Badge 1: Next.js & React 19 */}
+              <div
+                ref={floatingBadge1Ref}
+                className="absolute -top-4 -left-4 sm:-left-6 px-4 py-2 rounded-2xl backdrop-blur-xl bg-white/90 dark:bg-black/80 shadow-xl border border-black/10 dark:border-white/15 flex items-center gap-2.5 pointer-events-none"
+                style={{ color: 'var(--ink)' }}
+              >
+                <div className="w-7 h-7 rounded-xl bg-[var(--accent)] flex items-center justify-center text-white font-bold text-xs">
+                  ⚡
+                </div>
+                <div>
+                  <p className="font-semibold text-xs leading-none">Next.js 15 & React 19</p>
+                  <p className="font-mono text-[9px] text-[var(--ink-2)] mt-0.5">High Performance</p>
+                </div>
+              </div>
+
+              {/* Floating Badge 2: SIH 2026 / AI Project */}
+              <div
+                ref={floatingBadge2Ref}
+                className="absolute -bottom-4 -right-2 sm:-right-4 px-4 py-2 rounded-2xl backdrop-blur-xl bg-white/90 dark:bg-black/80 shadow-xl border border-black/10 dark:border-white/15 flex items-center gap-2.5 pointer-events-none"
+                style={{ color: 'var(--ink)' }}
+              >
+                <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-xs">
+                  🛰️
+                </div>
+                <div>
+                  <p className="font-semibold text-xs leading-none">SatQuery AI</p>
+                  <p className="font-mono text-[9px] text-[var(--ink-2)] mt-0.5">Vision-Language Model</p>
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Scroll Cue */}
-          <ScrollCue />
+        </div>
+      </div>
+
+      {/* Bottom Row: Scroll Explore Cue */}
+      <div className="container-portfolio relative z-10 w-full pt-8 lg:pt-12">
+        <div className="flex items-center justify-between border-t border-[var(--line)] pt-5">
+          <ScrollExploreCue />
+          <div className="font-mono text-xs uppercase tracking-wider hidden sm:block" style={{ color: 'var(--ink-2)' }}>
+            PORTFOLIO 2026 // SCROLL DRIVEN
+          </div>
         </div>
       </div>
     </section>

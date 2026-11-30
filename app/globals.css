@@ -63,6 +63,18 @@
   --stagger-rows: 0.06s;
 }
 
+/* CSS Variable aliases for backward & inline style compatibility */
+:root {
+  --bg: #F4F1EA;
+  --bg-2: #EAE5DA;
+  --ink: #0E0E0E;
+  --ink-2: #4A4741;
+  --ink-3: #75716B;
+  --line: rgba(14, 14, 14, 0.14);
+  --accent: #FF5A36;
+  --accent-ink: #FFFFFF;
+}
+
 /* Dark theme */
 [data-theme="dark"] {
   --color-bg: var(--color-bg-dark);
@@ -70,6 +82,12 @@
   --color-ink: var(--color-ink-dark);
   --color-ink-2: var(--color-ink-2-dark);
   --color-line: var(--color-line-dark);
+  --bg: #0D0D0C;
+  --bg-2: #161614;
+  --ink: #F4F1EA;
+  --ink-2: #A29E94;
+  --ink-3: #6B6860;
+  --line: rgba(244, 241, 234, 0.14);
 }
 
 /* Base styles */
@@ -168,3 +186,46 @@ body {
 
 .radius-card { border-radius: var(--radius-card); }
 .radius-pill { border-radius: var(--radius-pill); }
+
+/* Theme Transition Overlay - Circle Wipe Animation */
+.theme-transition-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9999;
+  background-color: var(--color-bg);
+  clip-path: circle(var(--clip-radius, 0) at var(--clip-x, 50%) var(--clip-y, 50%));
+  transition: clip-path var(--transition-overlay) var(--ease-out-expo);
+  will-change: clip-path;
+}
+
+.theme-transition-overlay.active {
+  clip-path: circle(var(--clip-radius, 150vmax) at var(--clip-x, 50%) var(--clip-y, 50%));
+}
+
+/* View Transitions API fallback for browsers that support it */
+@supports (view-transition-name: test) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--transition-overlay);
+    animation-timing-function: var(--ease-out-expo);
+  }
+
+  ::view-transition-old(root) {
+    animation-name: -ua-view-transition-fade-out;
+  }
+
+  ::view-transition-new(root) {
+    animation-name: -ua-view-transition-fade-in;
+  }
+}
+
+/* Skip transition for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .theme-transition-overlay {
+    transition: none !important;
+  }
+}

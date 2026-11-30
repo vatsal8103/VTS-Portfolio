@@ -19,6 +19,18 @@ export const siteConfigSchema = z.object({
     twitter: z.string().url().optional(),
     instagram: z.string().url().optional(),
   }),
+  // Hero sections for subpages
+  aboutHero: z.object({
+    title: z.string(),
+    subtitle: z.string(),
+  }).optional(),
+  aboutBio: z.object({
+    paragraphs: z.array(z.string()),
+  }).optional(),
+  contactHero: z.object({
+    title: z.string(),
+    subtitle: z.string(),
+  }).optional(),
 });
 
 // Manual types with required fields (output types after validation with defaults)
@@ -37,6 +49,17 @@ export interface SiteConfig {
     leetcode?: string;
     twitter?: string;
     instagram?: string;
+  };
+  aboutHero?: {
+    title: string;
+    subtitle: string;
+  };
+  aboutBio?: {
+    paragraphs: string[];
+  };
+  contactHero?: {
+    title: string;
+    subtitle: string;
   };
 }
 
@@ -58,6 +81,7 @@ export const projectSchema = z.object({
   technologies: z.array(z.string()).optional(),
   featured: z.boolean().default(false),
   order: z.number().default(0),
+  client: z.string().optional(),
 });
 
 export interface Project {
@@ -75,6 +99,7 @@ export interface Project {
   technologies?: string[];
   featured: boolean;
   order: number;
+  client?: string;
 }
 
 export const projectsSchema = z.array(projectSchema);
@@ -93,6 +118,7 @@ export const experienceSchema = z.object({
   location: z.string().optional(),
   type: z.enum(['full-time', 'part-time', 'internship', 'contract', 'freelance']).optional(),
   technologies: z.array(z.string()).optional(),
+  highlights: z.array(z.string()).optional(),
   order: z.number().default(0),
 });
 
@@ -107,6 +133,7 @@ export interface Experience {
   location?: string;
   type?: 'full-time' | 'part-time' | 'internship' | 'contract' | 'freelance';
   technologies?: string[];
+  highlights?: string[];
   order: number;
 }
 
@@ -201,6 +228,23 @@ export const serviceSchema = z.object({
   icon: z.string().optional(),
   features: z.array(z.string()).optional(),
   order: z.number().default(0),
+  // Extended properties for service detail page
+  category: z.string().optional(),
+  timeline: z.string().optional(),
+  startingPrice: z.string().optional(),
+  longDescription: z.string().optional(),
+  includes: z.array(z.string()).optional(),
+  process: z.array(z.object({
+    title: z.string(),
+    description: z.string(),
+    duration: z.string().optional(),
+  })).optional(),
+  deliverables: z.array(z.string()).optional(),
+  technologies: z.array(z.string()).optional(),
+  faq: z.array(z.object({
+    question: z.string(),
+    answer: z.string(),
+  })).optional(),
 });
 
 export interface Service {
@@ -211,6 +255,22 @@ export interface Service {
   icon?: string;
   features?: string[];
   order: number;
+  category?: string;
+  timeline?: string;
+  startingPrice?: string;
+  longDescription?: string;
+  includes?: string[];
+  process?: {
+    title: string;
+    description: string;
+    duration?: string;
+  }[];
+  deliverables?: string[];
+  technologies?: string[];
+  faq?: {
+    question: string;
+    answer: string;
+  }[];
 }
 
 export const servicesSchema = z.array(serviceSchema);

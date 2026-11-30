@@ -9,10 +9,10 @@ import { motionTokens, getEase, getDuration } from '@/lib/motion';
 interface PreloaderProps {
   name: string;
   city: string;
-  onComplete: () => void;
+  onComplete?: () => void;
 }
 
-export function Preloader({ name, city, onComplete }: PreloaderProps) {
+export function Preloader({ name, city, onComplete = () => {} }: PreloaderProps) {
   const reducedMotion = useReducedMotion();
   const { stop, start } = useLenis();
   const [progress, setProgress] = useState(0);
