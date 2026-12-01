@@ -28,7 +28,9 @@
     "sent": "Sent!",
     "name": "Name",
     "message": "Message",
-    "subject": "Subject"
+    "subject": "Subject",
+    "close": "Close",
+    "cancel": "Cancel"
   },
   "navigation": {
     "home": "Home",
@@ -90,6 +92,26 @@
     "formDescription": "I'd love to hear from you. Send me a message and I'll respond as soon as possible.",
     "successTitle": "Message sent!",
     "successDescription": "Thanks for reaching out. I'll get back to you soon.",
+    "successMessage": "Message sent successfully! I'll get back to you soon.",
+    "errorMessage": "Something went wrong. Please try again or email directly.",
+    "formSubmit": "Send Message",
+    "sending": "Sending...",
+    "formFields": {
+      "name": "Name",
+      "email": "Email",
+      "subject": "Subject",
+      "message": "Message"
+    },
+    "errors": {
+      "nameRequired": "Name is required",
+      "nameMinLength": "Name must be at least 2 characters",
+      "emailRequired": "Email is required",
+      "emailInvalid": "Please enter a valid email address",
+      "subjectRequired": "Subject is required",
+      "subjectMinLength": "Subject must be at least 5 characters",
+      "messageRequired": "Message is required",
+      "messageMinLength": "Message must be at least 20 characters"
+    },
     "emailDirectly": "Or email me directly at",
     "availability": "Currently available for:"
   },
@@ -134,5 +156,23 @@
   },
   "preloader": {
     "loading": "Loading portfolio..."
+  },
+  "cookies": {
+    "bannerTitle": "Cookie Consent",
+    "bannerText": "This site uses essential storage to save your theme and language preferences.",
+    "acceptAll": "Accept",
+    "rejectAll": "Decline",
+    "settings": "Preferences",
+    "settingsTitle": "Cookie Settings",
+    "necessary": "Essential",
+    "necessaryDesc": "Required for theme, language, and session state. Always active.",
+    "analytics": "Analytics",
+    "analyticsDesc": "Anonymous visit metrics to improve site performance.",
+    "marketing": "Marketing",
+    "marketingDesc": "Currently unused on this personal portfolio.",
+    "privacyNote": "Read our ",
+    "privacyPolicy": "Privacy Policy",
+    "privacyNote2": " for details.",
+    "savePreferences": "Save Preferences"
   }
 }

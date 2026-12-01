@@ -1,11 +1,10 @@
 import { Metadata } from 'next';
 import { Hero } from '@/components/sections/Hero';
+import { KineticMarquee } from '@/components/sections/KineticMarquee';
 import { WorkPreview } from '@/components/sections/WorkPreview';
 import { AboutPreview } from '@/components/sections/AboutPreview';
 import { ExperiencePreview } from '@/components/sections/ExperiencePreview';
 import { InsightsPreview } from '@/components/sections/InsightsPreview';
-import { ClientsPreview } from '@/components/sections/ClientsPreview';
-import { TestimonialsPreview } from '@/components/sections/TestimonialsPreview';
 import { ContactCTA } from '@/components/sections/ContactCTA';
 import { loadAllContent } from '@/lib/content-server';
 import { generateBaseMetadata } from '@/lib/metadata';
@@ -38,10 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  // Load all content server-side
-  console.log('[HomePage] Loading content...');
-  const { site, projects, experience, clients, articles, testimonials } = await loadAllContent();
-  console.log('[HomePage] Content loaded:', { site: !!site, projects: projects?.length, experience: experience?.length });
+  const { site, projects, experience, articles } = await loadAllContent();
 
   const siteConfig = site || {
     name: 'Vatsal Chauhan',
@@ -73,14 +69,12 @@ export default async function HomePage() {
         }}
         id="json-ld-homepage"
       />
-      {/* Hero section */}
       <Hero siteConfig={siteConfig} />
+      <KineticMarquee />
       <WorkPreview projects={projects} siteConfig={siteConfig} />
       <AboutPreview siteConfig={siteConfig} />
-      <ExperiencePreview experience={experience} clients={clients} siteConfig={siteConfig} />
+      <ExperiencePreview experience={experience} siteConfig={siteConfig} />
       <InsightsPreview articles={articles} />
-      <ClientsPreview clients={clients} />
-      <TestimonialsPreview testimonials={testimonials} />
       <ContactCTA siteConfig={siteConfig} />
     </>
   );

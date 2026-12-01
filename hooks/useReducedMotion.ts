@@ -53,18 +53,19 @@ export function useColorScheme(): 'light' | 'dark' {
  * Hook for managing theme with localStorage persistence
  */
 export function useTheme(): { theme: 'light' | 'dark'; toggleTheme: () => void; setTheme: (theme: 'light' | 'dark') => void } {
-  const [theme, setThemeState] = useState<'light' | 'dark'>('light');
+  const [theme, setThemeState] = useState<'light' | 'dark'>('dark');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    // Check localStorage first, then system preference
+    // Check localStorage first, otherwise default to dark obsidian aesthetic matching Hero
     const stored = localStorage.getItem('theme') as 'light' | 'dark' | null;
     if (stored) {
       setThemeState(stored);
+      document.documentElement.setAttribute('data-theme', stored);
     } else {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      setThemeState(prefersDark ? 'dark' : 'light');
+      setThemeState('dark');
+      document.documentElement.setAttribute('data-theme', 'dark');
     }
   }, []);
 

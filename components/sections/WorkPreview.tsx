@@ -1,382 +1,446 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useSplitText } from '@/lib/split-text';
+import { Link } from '@/lib/i18n';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTranslations } from 'next-intl';
-import { motionTokens, getEase, getDuration } from '@/lib/motion';
-import Image from 'next/image';
 import type { Project, SiteConfig } from '@/lib/schema';
 
-// Only register ScrollTrigger on client side
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-interface ProjectCardProps {
-  project: Project;
-  index: number;
-  isEven: boolean;
-}
-
-function ProjectCard({ project, index, isEven }: ProjectCardProps) {
-  const reducedMotion = useReducedMotion();
-  const cardRef = useRef<HTMLAnchorElement>(null);
-  const imageRef = useRef<HTMLDivElement>(null);
-  const innerImageRef = useRef<HTMLImageElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const underlineRef = useRef<HTMLSpanElement>(null);
-  const [isHovered, setIsHovered] = useState(false);
-  const [prefersFinePointer, setPrefersFinePointer] = useState(false);
-
-  // Split title into lines for reveal animation
-  const { elementRef: titleElementRef, lines: titleLines } = useSplitText({
-    type: 'lines',
-    lineClass: 'split-line',
-    ariaLabel: project.title,
-  });
-
-  // Cast the ref to HTMLHeadingElement
-  const titleElementRefTyped = titleElementRef as React.RefObject<HTMLHeadingElement | null>;
-
-  // Combined ref for title element
-  const combinedTitleRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    combinedTitleRef.current = titleElementRefTyped.current || titleRef.current;
-  }, [titleElementRefTyped.current, titleRef.current]);
-
-  // Entry animation
-  useEffect(() => {
-    if (reducedMotion) return;
-
-    const ctx = gsap.context(() => {
-      // Initial states
-      gsap.set(imageRef.current, { scale: 1.15 });
-      gsap.set(titleLines, { yPercent: 110, opacity: 0 });
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: cardRef.current,
-          start: 'top 85%',
-          once: true,
-        },
-      });
-
-      // Image mask-image reveal (using Reveal component pattern)
-      tl.to(imageRef.current, {
-        scale: 1,
-        duration: 1.2,
-        ease: getEase('outExpo', false),
-      });
-
-      // Title lines reveal 0.15s after image starts
-      tl.to(titleLines, {
-        yPercent: 0,
-        opacity: 1,
-        duration: 0.8,
-        stagger: 0.05,
-        ease: getEase('outExpo', false),
-      }, '-=0.15');
-
-      return () => tl.kill();
-    }, cardRef);
-
-    return () => ctx.revert();
-  }, [titleLines, reducedMotion]);
-
-  // Parallax effect on inner image
-  useEffect(() => {
-    if (reducedMotion) return;
-    if (!cardRef.current || !innerImageRef.current) return;
-
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: cardRef.current,
-        start: 'top bottom',
-        end: 'bottom top',
-        scrub: true,
-        onUpdate: (self) => {
-          const progress = self.progress;
-          const yPercent = gsap.utils.interpolate(-7.5, 7.5, progress);
-          gsap.set(innerImageRef.current, { yPercent });
-        },
-      });
-    }, cardRef);
-
-    return () => ctx.revert();
-  }, [reducedMotion]);
-
-  // Check for fine pointer (mouse) vs touch
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(pointer: fine)');
-    setPrefersFinePointer(mediaQuery.matches);
-
-    const handler = (e: MediaQueryListEvent) => setPrefersFinePointer(e.matches);
-    mediaQuery.addEventListener('change', handler);
-    return () => mediaQuery.removeEventListener('change', handler);
-  }, []);
-
-  // Hover animations
-  const handleMouseEnter = () => {
-    if (reducedMotion || !prefersFinePointer) return;
-    setIsHovered(true);
-
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { duration: 0.6, ease: getEase('soft', false) } });
-
-      // Image scale
-      if (innerImageRef.current) {
-        tl.to(innerImageRef.current, { scale: 1.06 }, 0);
-      }
-
-      // Title shift
-      if (combinedTitleRef.current) {
-        tl.to(combinedTitleRef.current, { x: 8 }, 0);
-      }
-
-      // Underline grow
-      if (underlineRef.current) {
-        tl.to(underlineRef.current, { scaleX: 1 }, 0);
-      }
-
-      // Sibling cards dim - find all project cards and dim siblings
-      const allCards = document.querySelectorAll('[data-project-card]');
-      allCards.forEach((card) => {
-        if (card !== cardRef.current) {
-          tl.to(card, { opacity: 0.5 }, 0);
-        }
-      });
-    }, cardRef);
-
-    return () => ctx.revert();
-  };
-
-  const handleMouseLeave = () => {
-    if (reducedMotion || !prefersFinePointer) return;
-    setIsHovered(false);
-
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { duration: 0.6, ease: getEase('soft', false) } });
-
-      // Image scale back
-      if (innerImageRef.current) {
-        tl.to(innerImageRef.current, { scale: 1 }, 0);
-      }
-
-      // Title shift back
-      if (combinedTitleRef.current) {
-        tl.to(combinedTitleRef.current, { x: 0 }, 0);
-      }
-
-      // Underline shrink
-      if (underlineRef.current) {
-        tl.to(underlineRef.current, { scaleX: 0 }, 0);
-      }
-
-      // Sibling cards restore
-      const allCards = document.querySelectorAll('[data-project-card]');
-      allCards.forEach((card) => {
-        if (card !== cardRef.current) {
-          tl.to(card, { opacity: 1 }, 0);
-        }
-      });
-    }, cardRef);
-
-    return () => ctx.revert();
-  };
-
-  // Touch handling - just navigate on tap
-  const handleTouchStart = () => {
-    // On touch, we don't apply hover effects, just allow navigation
-    // The link will handle navigation naturally
-  };
-
-  return (
-    <Link
-      ref={cardRef}
-      href={`/work/${project.slug}`}
-      className="group block relative"
-      data-cursor="view"
-      data-project-card
-      aria-label={`${project.title}. ${project.type}`}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onTouchStart={handleTouchStart}
-      style={{
-        opacity: 1,
-        willChange: 'transform, opacity',
-        marginTop: isEven ? '12vw' : 0,
-      }}
-    >
-      {/* Image Container */}
-      <div
-        ref={imageRef}
-        className="relative aspect-[4/3] rounded-[16px] overflow-hidden"
-        style={{ backgroundColor: 'var(--bg-2)' }}
-        aria-hidden="true"
-      >
-        {project.thumbnail ? (
-          <Image
-            ref={innerImageRef}
-            src={project.thumbnail}
-            alt=""
-            fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] scale-110"
-            style={{
-              transformOrigin: 'center center',
-            }}
-            loading="lazy"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center" style={{ color: 'var(--ink-3)' }}>
-            {project.title}
-          </div>
-        )}
-      </div>
-
-      {/* Title & Year Row */}
-      <div className="flex items-baseline justify-between gap-4 mt-4 pt-4 border-t" style={{ borderColor: 'var(--line)' }}>
-        <h3
-          ref={(el) => {
-            titleRef.current = el;
-            // titleElementRef is typed as HTMLElement, but we receive HTMLHeadingElement
-            // We don't need to assign it back since combinedTitleRef handles it
-          }}
-          className="font-mono text-base leading-snug relative"
-          style={{
-            color: 'var(--ink)',
-            fontFamily: 'var(--font-mono)',
-          }}
-        >
-          <span ref={combinedTitleRef}>{project.title}</span>
-          {/* Accent underline */}
-          <span
-            ref={underlineRef}
-            className="absolute bottom-0 left-0 h-px w-full origin-left"
-            style={{
-              backgroundColor: 'var(--accent)',
-              transform: 'scaleX(0)',
-              transformOrigin: 'left center',
-            }}
-            aria-hidden="true"
-          />
-        </h3>
-        <time className="font-mono text-xs uppercase tracking-wider whitespace-nowrap" style={{ color: 'var(--ink-2)' }}>
-          {project.year}
-        </time>
-      </div>
-    </Link>
-  );
-}
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface WorkPreviewProps {
   projects: Project[];
   siteConfig?: SiteConfig;
 }
 
-export function WorkPreview({ projects, siteConfig }: WorkPreviewProps) {
+export function WorkPreview({ projects }: WorkPreviewProps) {
   const reducedMotion = useReducedMotion();
   const t = useTranslations('work');
 
-  // Get 7 most recent projects (sorted by order, then take first 7)
-  const recentProjects = projects.slice(0, 7);
+  const sectionRef = useRef<HTMLElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
-  // Header H2 split into words
-  const { elementRef: h2Ref, words: h2Words } = useSplitText({
-    type: 'words',
-    wordClass: 'split-word',
-    ariaLabel: t('latestWork') || 'Latest Work',
-  });
+  const [activeNum, setActiveNum] = useState(1);
+  const recentProjects = projects.slice(0, 6);
+  const totalCount = recentProjects.length;
 
-  // Cast the ref to HTMLHeadingElement for the h2 element ref
-  const h2RefTyped = h2Ref as React.RefObject<HTMLHeadingElement | null>;
+  useIsomorphicLayoutEffect(() => {
+    if (reducedMotion || !sectionRef.current || !pinRef.current || !trackRef.current) return;
 
-  // Header entry animation
-  useEffect(() => {
-    if (reducedMotion) return;
+    const mm = gsap.matchMedia();
 
     const ctx = gsap.context(() => {
-      gsap.set(h2Words, { yPercent: 110, opacity: 0 });
+      // Desktop: Pinned horizontal scrubbed poster gallery (leandropuca.it style, fully bidirectional!)
+      mm.add('(min-width: 768px)', () => {
+        const pinEl = pinRef.current;
+        const trackEl = trackRef.current;
+        if (!pinEl || !trackEl) return;
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: h2RefTyped.current,
-          start: 'top 85%',
-          once: true,
-        },
+        const getDist = () => Math.max(0, trackEl.scrollWidth - window.innerWidth + 64);
+
+        if (headerRef.current) {
+          gsap.fromTo(
+            headerRef.current,
+            { y: 70, opacity: 0.15 },
+            {
+              y: 0,
+              opacity: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: sectionRef.current,
+                start: 'top bottom',
+                end: 'top 20%',
+                scrub: 0.7,
+              },
+            }
+          );
+        }
+
+        gsap.fromTo(
+          trackEl,
+          { y: 110, scale: 0.93, opacity: 0.15 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top bottom',
+              end: 'top top',
+              scrub: 0.75,
+            },
+          }
+        );
+
+        const horizontalTween = gsap.to(trackEl, {
+          x: () => -getDist(),
+          ease: 'none',
+          scrollTrigger: {
+            trigger: pinEl,
+            start: 'top top',
+            end: () => `+=${Math.max(getDist(), 600)}`,
+            pin: true,
+            scrub: 0.9,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              const next = Math.min(totalCount, 1 + Math.floor(self.progress * totalCount));
+              setActiveNum((prev) => (prev !== next ? next : prev));
+              if (progressBarRef.current) {
+                gsap.set(progressBarRef.current, { scaleX: Math.max(0.08, self.progress) });
+              }
+            },
+          },
+        });
+
+        const cards = gsap.utils.toArray<HTMLElement>('[data-poster-card]', trackEl);
+        cards.forEach((card) => {
+          const idxEl = card.querySelector('[data-poster-idx]');
+          const imgEl = card.querySelector('[data-poster-img]');
+
+          if (idxEl) {
+            gsap.fromTo(
+              idxEl,
+              { xPercent: -18 },
+              {
+                xPercent: 18,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: card,
+                  containerAnimation: horizontalTween,
+                  start: 'left right',
+                  end: 'right left',
+                  scrub: true,
+                },
+              }
+            );
+          }
+
+          if (imgEl) {
+            gsap.fromTo(
+              imgEl,
+              { scale: 1.16, xPercent: -6 },
+              {
+                scale: 1.02,
+                xPercent: 6,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: card,
+                  containerAnimation: horizontalTween,
+                  start: 'left right',
+                  end: 'right left',
+                  scrub: true,
+                },
+              }
+            );
+          }
+
+          gsap.fromTo(
+            card,
+            { rotateY: 7, scale: 0.94 },
+            {
+              rotateY: -5,
+              scale: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: card,
+                containerAnimation: horizontalTween,
+                start: 'left right',
+                end: 'right left',
+                scrub: true,
+              },
+            }
+          );
+        });
       });
 
-      tl.to(h2Words, {
-        yPercent: 0,
-        opacity: 1,
-        duration: 0.8,
-        stagger: 0.05,
-        ease: getEase('outExpo', false),
+      // Mobile: Vertical scrubbed 3D poster unfold
+      mm.add('(max-width: 767px)', () => {
+        const cards = gsap.utils.toArray<HTMLElement>('[data-poster-card-mobile]');
+        cards.forEach((card) => {
+          const imgEl = card.querySelector('[data-poster-img]');
+          gsap.fromTo(
+            card,
+            {
+              y: 100,
+              scale: 0.88,
+              opacity: 0.1,
+              clipPath: 'inset(18% 0% 0% 0% round 20px)',
+            },
+            {
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              clipPath: 'inset(0% 0% 0% 0% round 20px)',
+              ease: 'none',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top 98%',
+                end: 'top 42%',
+                scrub: 0.75,
+              },
+            }
+          );
+
+          if (imgEl) {
+            gsap.fromTo(
+              imgEl,
+              { scale: 1.22, yPercent: -6 },
+              {
+                scale: 1.0,
+                yPercent: 6,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: card,
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: 0.6,
+                },
+              }
+            );
+          }
+        });
       });
+    }, sectionRef);
 
-      return () => tl.kill();
-    }, h2Ref);
-
-    return () => ctx.revert();
-  }, [h2Words, h2Ref, reducedMotion]);
+    return () => {
+      ctx.revert();
+      mm.revert();
+    };
+  }, [reducedMotion, totalCount]);
 
   return (
-    <section id="work" className="py-20 lg:py-32" style={{ backgroundColor: 'var(--bg)' }}>
-      <div className="container-portfolio w-full">
-        {/* Header Row */}
-        <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-4 mb-12 lg:mb-16">
-          <h2
-            ref={h2RefTyped}
-            className="text-h2 font-medium leading-[1.1]"
-            style={{ color: 'var(--ink)', fontFamily: 'var(--font-display)' }}
-          >
-            {t('latestWork') || 'Latest Work'}
-          </h2>
+    <section
+      ref={sectionRef}
+      id="work"
+      className="relative overflow-hidden section-warm-glow"
+      style={{ backgroundColor: 'var(--bg)' }}
+    >
+      {/* Desktop Pinned Horizontal Showcase */}
+      <div
+        ref={pinRef}
+        className="hidden md:flex flex-col justify-between h-[100svh] pt-24 pb-10 overflow-hidden"
+      >
+        <div ref={headerRef} className="container-portfolio w-full">
+          <div className="flex items-end justify-between gap-6 mb-4">
+            <div>
+              <span className="font-mono text-xs uppercase tracking-widest mb-2 block" style={{ color: 'var(--accent)' }}>
+                Selected Showcase
+              </span>
+              <h2
+                className="text-h2 font-medium leading-[1.0]"
+                style={{ color: 'var(--ink)', fontFamily: 'var(--font-display)' }}
+              >
+                {t('latestWork') || 'Latest Work'}
+              </h2>
+            </div>
 
-          {/* Show All Link with text-roll hover */}
-          <Link
-            href="/work"
-            className="relative inline-flex items-center gap-2 text-sm font-medium uppercase tracking-wider"
-            style={{ color: 'var(--ink-2)' }}
-            data-cursor="link"
-          >
-            <span className="relative overflow-hidden">
-              <span className="block transition-transform duration-600 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-[-100%]">
-                {t('showAll') || 'Show all'}
-              </span>
-              <span className="absolute top-full left-0 block transition-transform duration-600 ease-[cubic-bezier(0.16,1,0.3,1)]">
-                {t('showAll') || 'Show all'}
-              </span>
+            <div className="flex items-center gap-6">
+              <div className="font-mono text-xl lg:text-2xl font-bold tabular-nums" style={{ color: 'var(--ink-2)' }}>
+                <span style={{ color: 'var(--accent)' }}>
+                  {String(activeNum).padStart(2, '0')}
+                </span>
+                <span className="mx-1.5 opacity-40">/</span>
+                <span>{String(totalCount).padStart(2, '0')}</span>
+              </div>
+
+              <Link
+                href="/work"
+                data-cursor="link"
+                className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider px-4 py-2 rounded-full surface-tinted transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                style={{ color: 'var(--ink)' }}
+              >
+                <span>{t('showAll') || 'Show all'}</span>
+                <span>→</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="w-full h-px bg-[var(--line)] overflow-hidden">
+            <div
+              ref={progressBarRef}
+              className="h-full bg-[var(--accent)] origin-left"
+              style={{ transform: 'scaleX(0.1)' }}
+            />
+          </div>
+        </div>
+
+        <div
+          ref={trackRef}
+          className="flex items-center gap-6 lg:gap-8 pl-[clamp(16px,3vw,48px)] pr-16 my-auto"
+          style={{ perspective: '1400px', willChange: 'transform' }}
+        >
+          {recentProjects.map((project, index) => {
+            const numStr = String(index + 1).padStart(2, '0');
+
+            return (
+              <Link
+                key={project.id}
+                href={`/work/${project.slug}`}
+                data-poster-card
+                data-cursor="view"
+                className="group relative flex-shrink-0 w-[44vw] min-w-[360px] max-w-[540px] h-[62svh] max-h-[600px] rounded-[20px] overflow-hidden p-6 lg:p-8 flex flex-col justify-between isolation-auto border transition-colors duration-500"
+                style={{
+                  backgroundColor: '#160D0A',
+                  borderColor: 'rgba(255, 90, 54, 0.28)',
+                  boxShadow: '0 24px 54px -20px rgba(255, 90, 54, 0.16)',
+                  transformStyle: 'preserve-3d',
+                }}
+              >
+                {/* Full-bleed Poster Artwork Layer (bright & colorful before hover) */}
+                {project.thumbnail && (
+                  <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+                    <div data-poster-img className="relative w-full h-full">
+                      <Image
+                        src={project.thumbnail}
+                        alt={project.title}
+                        fill
+                        sizes="(max-width: 1200px) 45vw, 540px"
+                        className="object-cover opacity-80 transition-opacity duration-700 group-hover:opacity-20"
+                        loading="lazy"
+                      />
+                    </div>
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background:
+                          'linear-gradient(180deg, rgba(16,8,5,0.28) 0%, rgba(20,10,7,0.68) 55%, rgba(14,7,5,0.92) 100%)',
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Burnt Orange Flood-Up Hover Curtain */}
+                <div
+                  className="absolute inset-0 bg-[var(--accent)] translate-y-[102%] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 z-[1] pointer-events-none"
+                  aria-hidden="true"
+                />
+
+                {/* Top Meta */}
+                <div className="relative z-10 flex items-start justify-between gap-4">
+                  <span
+                    className="font-mono text-xs uppercase tracking-widest px-3 py-1 rounded-full transition-colors duration-500 group-hover:bg-black/15 group-hover:text-black"
+                    style={{
+                      backgroundColor: 'rgba(255, 90, 54, 0.16)',
+                      border: '1px solid rgba(255, 90, 54, 0.35)',
+                      color: '#FFB096',
+                    }}
+                  >
+                    {project.type}
+                  </span>
+
+                  <span
+                    className="font-mono text-xs uppercase tracking-wider transition-colors duration-500 group-hover:text-black"
+                    style={{ color: '#FFB096' }}
+                  >
+                    {project.year}
+                  </span>
+                </div>
+
+                {/* Middle Giant Parallax Outlined Index */}
+                <div
+                  data-poster-idx
+                  className="relative z-10 font-display font-black leading-none select-none pointer-events-none my-auto poster-index-stroke text-[clamp(100px,10vw,160px)]"
+                >
+                  {numStr}
+                </div>
+
+                {/* Bottom Title + Expanding Description + Tech Pills */}
+                <div className="relative z-10">
+                  <h3
+                    className="font-display font-bold uppercase text-3xl lg:text-4xl leading-[0.95] mb-2 transition-colors duration-500 group-hover:text-[#0B0605]"
+                    style={{ color: '#FAF5EE' }}
+                  >
+                    {project.title}
+                  </h3>
+
+                  <p className="text-sm leading-relaxed max-h-0 opacity-0 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:max-h-32 group-hover:opacity-100 group-hover:mb-3 text-[#1A100C]">
+                    {project.description}
+                  </p>
+
+                  <div className="flex flex-wrap gap-1.5 pt-2">
+                    {project.technologies?.slice(0, 4).map((tech) => (
+                      <span
+                        key={tech}
+                        className="font-mono text-[11px] px-2.5 py-1 rounded-full transition-colors duration-500 bg-[rgba(255,90,54,0.16)] border border-[rgba(255,90,54,0.32)] text-[#FFD8CA] group-hover:bg-black/15 group-hover:border-black/20 group-hover:text-[#0B0605]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Mobile Vertical Scrubbed Poster Stack */}
+      <div className="md:hidden py-20 container-portfolio w-full">
+        <div className="mb-10 flex items-end justify-between">
+          <div>
+            <span className="font-mono text-xs uppercase tracking-widest mb-2 block" style={{ color: 'var(--accent)' }}>
+              Selected Showcase
             </span>
-            {/* Arrow icon translates 6px on hover */}
-            <svg
-              className="w-4 h-4 transition-transform duration-600 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-[6px]"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4-4 4m-6-12l4 4-4 4" />
-            </svg>
+            <h2 className="text-h2 font-medium leading-[1.05]" style={{ color: 'var(--ink)', fontFamily: 'var(--font-display)' }}>
+              {t('latestWork') || 'Latest Work'}
+            </h2>
+          </div>
+          <Link href="/work" className="font-mono text-xs uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
+            {t('showAll') || 'Show all'} →
           </Link>
         </div>
 
-        {/* Grid */}
-        <div
-          className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12"
-          style={{ alignItems: 'start' }}
-        >
+        <div className="space-y-10" style={{ perspective: '1000px' }}>
           {recentProjects.map((project, index) => (
-            <ProjectCard
+            <Link
               key={project.id}
-              project={project}
-              index={index}
-              isEven={index % 2 === 1}
-            />
+              href={`/work/${project.slug}`}
+              data-poster-card-mobile
+              data-cursor="view"
+              className="block rounded-[20px] overflow-hidden p-5 relative surface-tinted"
+            >
+              <div className="relative aspect-[16/10] rounded-[14px] overflow-hidden mb-4">
+                {project.thumbnail && (
+                  <div data-poster-img className="relative w-full h-full">
+                    <Image
+                      src={project.thumbnail}
+                      alt={project.title}
+                      fill
+                      sizes="100vw"
+                      className="object-cover"
+                      loading="lazy"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-baseline justify-between gap-2 mb-1">
+                <span className="font-mono text-xs text-[var(--accent)]">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className="font-mono text-xs" style={{ color: 'var(--ink-2)' }}>
+                  {project.year}
+                </span>
+              </div>
+              <h3 className="font-display font-semibold text-2xl mb-1" style={{ color: 'var(--ink)' }}>
+                {project.title}
+              </h3>
+              <p className="text-sm line-clamp-2" style={{ color: 'var(--ink-2)' }}>
+                {project.description}
+              </p>
+            </Link>
           ))}
         </div>
       </div>

@@ -13,7 +13,7 @@ const displayFont = Inter_Tight({
   subsets: ['latin'],
   variable: '--font-display',
   display: 'swap',
-  weight: ['400', '500', '600'],
+  weight: ['400', '500', '600', '700', '800', '900'],
   preload: true,
 });
 
@@ -41,7 +41,7 @@ export default async function RootLayout({
   const city = site?.location?.split(',')[0] || 'Raipur';
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -53,10 +53,6 @@ export default async function RootLayout({
       </head>
       <body
         className={`${displayFont.variable} ${monoFont.variable} font-display antialiased`}
-        style={{
-          backgroundColor: 'var(--bg)',
-          color: 'var(--ink)',
-        }}
       >
         {/* Skip to content link */}
         <a href="#main" className="skip-link">

@@ -89,7 +89,7 @@ export function ThemeToggle({ className = '', style, 'aria-label': ariaLabel }: 
       // Remove the overlay
       overlay.classList.remove('active');
       overlay.style.transition = 'clip-path 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
-      overlay.style.clipPath = 'circle(0 at ${x}px ${y}px)';
+      overlay.style.clipPath = `circle(0 at ${x}px ${y}px)`;
 
       // Wait for reverse animation and cleanup
       await new Promise(resolve => setTimeout(resolve, 500));
@@ -140,6 +140,7 @@ export function ThemeToggle({ className = '', style, 'aria-label': ariaLabel }: 
     <button
       ref={buttonRef}
       onClick={toggleThemeWithTransition}
+      data-cursor="link"
       className={`p-2 rounded-full transition-colors ${isTransitioning ? 'pointer-events-none' : ''} ${className}`}
       style={{ color: 'var(--bg)', backgroundColor: 'rgba(255,255,255,0.1)', ...style }}
       aria-label={ariaLabel || (theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode')}

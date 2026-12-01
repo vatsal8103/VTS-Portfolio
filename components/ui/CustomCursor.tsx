@@ -1,245 +1,281 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useLenis } from '@/lib/lenis';
 
-interface CursorState {
-  type: 'default' | 'view' | 'drag' | 'link';
-  label?: string;
-  scale: number;
-  mixBlendMode: string;
-}
-
-const defaultCursorState: CursorState = {
-  type: 'default',
-  scale: 12,
-  mixBlendMode: 'normal',
-};
-
-const cursorStates: Record<string, CursorState> = {
-  view: {
-    type: 'view',
-    label: 'View',
-    scale: 88,
-    mixBlendMode: 'normal',
-  },
-  drag: {
-    type: 'drag',
-    label: 'Drag',
-    scale: 88,
-    mixBlendMode: 'normal',
-  },
-  link: {
-    type: 'link',
-    scale: 40,
-    mixBlendMode: 'difference',
-  },
-  default: defaultCursorState,
-};
+type CursorMode = 'default' | 'link' | 'view' | 'drag' | 'code';
 
 export function CustomCursor() {
   const reducedMotion = useReducedMotion();
-  const { lenis } = useLenis();
-  const [isVisible, setIsVisible] = useState(true);
-  const [isHovering, setIsHovering] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  const [mode, setMode] = useState<CursorMode>('default');
   const [isPressed, setIsPressed] = useState(false);
-  const [cursorState, setCursorState] = useState<CursorState>(defaultCursorState);
+  const [hasMoved, setHasMoved] = useState(false);
+  const [isHiddenOnInput, setIsHiddenOnInput] = useState(false);
 
-  const cursorRef = useRef<HTMLDivElement>(null);
-  const labelRef = useRef<HTMLSpanElement>(null);
-  const mousePosRef = useRef({ x: 0, y: 0 });
-  const cursorPosRef = useRef({ x: 0, y: 0 });
-  const rafRef = useRef<number | null>(null);
-  const quickToRef = useRef<gsap.QuickToFunc | null>(null);
+  const arrowRef = useRef<HTMLDivElement>(null);
+  const badgeRef = useRef<HTMLDivElement>(null);
+  const lastModeRef = useRef<CursorMode>('default');
+  const lastPosRef = useRef({ x: -100, y: -100 });
 
-  // Check if we should show custom cursor (hover capable, fine pointer, not reduced motion)
-  const shouldShowCursor = useCallback(() => {
-    if (reducedMotion) return false;
-    if (typeof window === 'undefined') return false;
+  // Detect fine pointer capability
+  useEffect(() => {
+    if (reducedMotion || typeof window === 'undefined') {
+      setEnabled(false);
+      document.documentElement.classList.remove('has-custom-cursor');
+      return;
+    }
 
-    // Check for hover and fine pointer capability
-    const hoverMediaQuery = window.matchMedia('(hover: hover)');
-    const pointerMediaQuery = window.matchMedia('(pointer: fine)');
+    const hoverMq = window.matchMedia('(hover: hover)');
+    const pointerMq = window.matchMedia('(pointer: fine)');
 
-    return hoverMediaQuery.matches && pointerMediaQuery.matches;
+    const update = () => {
+      const active = hoverMq.matches && pointerMq.matches;
+      setEnabled(active);
+      if (active) {
+        document.documentElement.classList.add('has-custom-cursor');
+      } else {
+        document.documentElement.classList.remove('has-custom-cursor');
+      }
+    };
+
+    update();
+    hoverMq.addEventListener('change', update);
+    pointerMq.addEventListener('change', update);
+
+    return () => {
+      hoverMq.removeEventListener('change', update);
+      pointerMq.removeEventListener('change', update);
+      document.documentElement.classList.remove('has-custom-cursor');
+    };
   }, [reducedMotion]);
 
-  // Initialize cursor
+  // Attach GSAP quickTo and global pointer listeners AFTER elements are rendered (enabled === true)
   useEffect(() => {
-    const show = shouldShowCursor();
-    setIsVisible(show);
+    if (!enabled) return;
 
-    if (!show) return;
+    const arrowEl = arrowRef.current;
+    const badgeEl = badgeRef.current;
+    if (!arrowEl || !badgeEl) return;
 
-    // Hide native cursor on body
-    document.body.style.cursor = 'none';
+    // Position both layers at last known coordinate immediately
+    gsap.set(arrowEl, { x: lastPosRef.current.x, y: lastPosRef.current.y });
+    gsap.set(badgeEl, { x: lastPosRef.current.x, y: lastPosRef.current.y });
 
-    // Create GSAP quickTo for smooth following
-    const cursorEl = cursorRef.current;
-    if (cursorEl) {
-      quickToRef.current = gsap.quickTo(cursorEl, 'x,y', {
-        duration: 0.35,
-        ease: 'power3.out',
-      });
-    }
+    // Near-zero-lag precision tip + smooth elastic trailing halo
+    const arrowX = gsap.quickTo(arrowEl, 'x', { duration: 0.04, ease: 'none' });
+    const arrowY = gsap.quickTo(arrowEl, 'y', { duration: 0.04, ease: 'none' });
+    const badgeX = gsap.quickTo(badgeEl, 'x', { duration: 0.24, ease: 'power3.out' });
+    const badgeY = gsap.quickTo(badgeEl, 'y', { duration: 0.24, ease: 'power3.out' });
 
-    // Start animation loop
-    animateCursor();
+    const resolveCursorMode = (target: EventTarget | null): { mode: CursorMode; isInput: boolean } => {
+      if (!(target instanceof HTMLElement)) {
+        return { mode: 'default', isInput: false };
+      }
 
-    // Event listeners
-    const handleMouseMove = (e: MouseEvent) => {
-      mousePosRef.current = { x: e.clientX, y: e.clientY };
+      if (
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable
+      ) {
+        return { mode: 'default', isInput: true };
+      }
+
+      const customAttr = target.closest('[data-cursor]')?.getAttribute('data-cursor') as CursorMode | null;
+      if (customAttr && ['view', 'drag', 'code', 'link', 'default'].includes(customAttr)) {
+        return { mode: customAttr, isInput: false };
+      }
+
+      if (target.closest('a, button, [role="button"]')) {
+        return { mode: 'link', isInput: false };
+      }
+
+      return { mode: 'default', isInput: false };
     };
 
-    const handleMouseEnter = () => setIsHovering(true);
-    const handleMouseLeave = () => {
-      setIsHovering(false);
-      setCursorState(defaultCursorState);
-    };
+    const handlePointerMove = (e: PointerEvent) => {
+      lastPosRef.current = { x: e.clientX, y: e.clientY };
+      setHasMoved(true);
 
-    const handleMouseDown = () => setIsPressed(true);
-    const handleMouseUp = () => setIsPressed(false);
+      arrowX(e.clientX);
+      arrowY(e.clientY);
+      badgeX(e.clientX);
+      badgeY(e.clientY);
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    window.addEventListener('mouseenter', handleMouseEnter);
-    window.addEventListener('mouseleave', handleMouseLeave);
-    window.addEventListener('mousedown', handleMouseDown);
-    window.addEventListener('mouseup', handleMouseUp);
+      const { mode: nextMode, isInput } = resolveCursorMode(e.target);
+      setIsHiddenOnInput(isInput);
 
-    // Delegate event listeners for cursor state changes
-    const handleDelegateMouseOver = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const cursorType = target.closest('[data-cursor]')?.getAttribute('data-cursor');
-      if (cursorType && cursorStates[cursorType]) {
-        setCursorState(cursorStates[cursorType]);
+      if (nextMode !== lastModeRef.current) {
+        lastModeRef.current = nextMode;
+        setMode(nextMode);
       }
     };
 
-    const handleDelegateMouseOut = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const relatedTarget = e.relatedTarget as HTMLElement | null;
-      // Only reset if leaving the element entirely (not entering a child)
-      if (target.hasAttribute('data-cursor') && relatedTarget && !target.contains(relatedTarget)) {
-        setCursorState(defaultCursorState);
-      }
-    };
+    const handleMouseLeave = () => setHasMoved(false);
+    const handleMouseEnter = () => setHasMoved(true);
+    const handlePointerDown = () => setIsPressed(true);
+    const handlePointerUp = () => setIsPressed(false);
 
-    document.addEventListener('mouseover', handleDelegateMouseOver);
-    document.addEventListener('mouseout', handleDelegateMouseOut);
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    document.addEventListener('mouseleave', handleMouseLeave);
+    document.addEventListener('mouseenter', handleMouseEnter);
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointerup', handlePointerUp);
 
     return () => {
-      document.body.style.cursor = '';
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseenter', handleMouseEnter);
-      window.removeEventListener('mouseleave', handleMouseLeave);
-      window.removeEventListener('mousedown', handleMouseDown);
-      window.removeEventListener('mouseup', handleMouseUp);
-      document.removeEventListener('mouseover', handleDelegateMouseOver);
-      document.removeEventListener('mouseout', handleDelegateMouseOut);
-
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-      }
+      window.removeEventListener('pointermove', handlePointerMove);
+      document.removeEventListener('mouseleave', handleMouseLeave);
+      document.removeEventListener('mouseenter', handleMouseEnter);
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerup', handlePointerUp);
     };
-  }, [shouldShowCursor, reducedMotion]);
+  }, [enabled]);
 
-  // Animation loop for cursor following
-  const animateCursor = useCallback(() => {
-    if (!isVisible) return;
+  if (!enabled) return null;
 
-    const cursorEl = cursorRef.current;
-    const quickTo = quickToRef.current;
-
-    if (cursorEl && quickTo) {
-      // Smooth follow using quickTo
-      const dx = mousePosRef.current.x - cursorPosRef.current.x;
-      const dy = mousePosRef.current.y - cursorPosRef.current.y;
-
-      cursorPosRef.current.x += dx * 0.3;
-      cursorPosRef.current.y += dy * 0.3;
-
-      quickTo(cursorPosRef.current.x, cursorPosRef.current.y);
-    }
-
-    rafRef.current = requestAnimationFrame(animateCursor);
-  }, [isVisible]);
-
-  // Restore native cursor on form fields
-  useEffect(() => {
-    if (!isVisible) return;
-
-    const handleFocusIn = (e: FocusEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
-        document.body.style.cursor = '';
-        setIsVisible(false);
-      }
-    };
-
-    const handleFocusOut = () => {
-      if (shouldShowCursor()) {
-        document.body.style.cursor = 'none';
-        setIsVisible(true);
-      }
-    };
-
-    document.addEventListener('focusin', handleFocusIn);
-    document.addEventListener('focusout', handleFocusOut);
-
-    return () => {
-      document.removeEventListener('focusin', handleFocusIn);
-      document.removeEventListener('focusout', handleFocusOut);
-    };
-  }, [isVisible, shouldShowCursor]);
-
-  if (!isVisible) return null;
-
-  const { scale, mixBlendMode, label } = cursorState;
-  const isLink = cursorState.type === 'link';
-  const isViewOrDrag = cursorState.type === 'view' || cursorState.type === 'drag';
+  const isVisible = hasMoved && !isHiddenOnInput;
+  const isPillMode = mode === 'view' || mode === 'drag' || mode === 'code';
+  const isLinkMode = mode === 'link';
 
   return (
-    <div
-      ref={cursorRef}
-      className="fixed top-0 left-0 pointer-events-none z-[9999] transition-transform duration-75"
-      style={{
-        transform: `translate(${cursorPosRef.current.x}px, ${cursorPosRef.current.y}px) translate(-50%, -50%) scale(${isPressed ? 0.85 : 1})`,
-        mixBlendMode: mixBlendMode as React.CSSProperties['mixBlendMode'],
-        willChange: 'transform',
-        transition: 'transform 0.05s linear, width 0.35s ease, height 0.35s ease, border-radius 0.35s ease',
-      }}
-      aria-hidden="true"
-    >
+    <>
+      {/* Layer 1: High-Contrast Precision Geometric Pointer Tip */}
       <div
-        className="relative flex items-center justify-center"
+        ref={arrowRef}
+        className="fixed top-0 left-0 pointer-events-none z-[10000]"
         style={{
-          width: `${scale}px`,
-          height: `${scale}px`,
-          borderRadius: '50%',
-          backgroundColor: isViewOrDrag ? 'var(--accent)' : (isLink ? 'transparent' : 'var(--accent)'),
-          border: isLink ? '2px solid var(--accent)' : 'none',
-          transition: 'width 0.35s ease, height 0.35s ease, background-color 0.35s ease, border-color 0.35s ease',
+          opacity: isVisible && !isPillMode ? 1 : 0,
+          transition: 'opacity 0.15s ease',
+          willChange: 'transform',
         }}
+        aria-hidden="true"
       >
-        {label && (
-          <span
-            ref={labelRef}
-            className="font-mono text-xs uppercase tracking-wider"
-            style={{
-              color: isViewOrDrag ? 'var(--accent-ink)' : 'var(--accent)',
-              opacity: isViewOrDrag ? 1 : 0,
-              transform: isViewOrDrag ? 'scale(1)' : 'scale(0.5)',
-              transition: 'opacity 0.2s ease, transform 0.2s ease',
-              whiteSpace: 'nowrap',
-              pointerEvents: 'none',
-            }}
-          >
-            {label}
-          </span>
-        )}
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          style={{
+            transform: `translate(-2px, -2px) scale(${isPressed ? 0.84 : 1})`,
+            transition: 'transform 0.12s ease',
+            filter: 'drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5))',
+          }}
+        >
+          {/* Outer crisp light edge for visibility on dark backgrounds */}
+          <path
+            d="M4 3L20 11L12.6 13.4L9.8 20.6L4 3Z"
+            fill="#FF5A36"
+            stroke="#F4F1EA"
+            strokeWidth="1.7"
+            strokeLinejoin="round"
+          />
+        </svg>
       </div>
-    </div>
+
+      {/* Layer 2: Trailing Context Icon Ring / Action Pill */}
+      <div
+        ref={badgeRef}
+        className="fixed top-0 left-0 pointer-events-none z-[9999]"
+        style={{
+          opacity: isVisible ? 1 : 0,
+          transition: 'opacity 0.2s ease',
+          willChange: 'transform',
+        }}
+        aria-hidden="true"
+      >
+        <div
+          style={{
+            transform: isPillMode
+              ? `translate(12px, 12px) scale(${isPressed ? 0.92 : 1})`
+              : `translate(-50%, -50%) scale(${isPressed ? 0.85 : 1})`,
+            transition: 'transform 0.16s ease',
+          }}
+        >
+          {mode === 'default' && (
+            <div
+              className="w-9 h-9 rounded-full border flex items-center justify-center"
+              style={{
+                borderColor: 'rgba(255, 90, 54, 0.55)',
+                backgroundColor: 'rgba(255, 90, 54, 0.06)',
+              }}
+            />
+          )}
+
+          {mode === 'link' && (
+            <div
+              className="w-11 h-11 rounded-full flex items-center justify-center shadow-xl"
+              style={{
+                backgroundColor: 'rgba(9, 9, 10, 0.9)',
+                border: '1.5px solid #FF5A36',
+                color: '#FF5A36',
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7" />
+                <polyline points="7 7 17 7 17 17" />
+              </svg>
+            </div>
+          )}
+
+          {mode === 'view' && (
+            <div
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full shadow-2xl font-mono text-[11px] font-semibold uppercase tracking-wider"
+              style={{
+                backgroundColor: '#FF5A36',
+                color: '#FFFFFF',
+                border: '1px solid rgba(255, 255, 255, 0.25)',
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span>View</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7" />
+                <polyline points="7 7 17 7 17 17" />
+              </svg>
+            </div>
+          )}
+
+          {mode === 'code' && (
+            <div
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full shadow-2xl font-mono text-[11px] font-semibold uppercase tracking-wider"
+              style={{
+                backgroundColor: 'rgba(9, 9, 10, 0.92)',
+                border: '1.5px solid #FF5A36',
+                color: '#F4F1EA',
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FF5A36" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+              </svg>
+              <span>Explore</span>
+            </div>
+          )}
+
+          {mode === 'drag' && (
+            <div
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full shadow-2xl font-mono text-[11px] font-semibold uppercase tracking-wider"
+              style={{
+                backgroundColor: '#FF5A36',
+                color: '#FFFFFF',
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+              <span>Drag</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
   );
 }

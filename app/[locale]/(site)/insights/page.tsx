@@ -32,7 +32,9 @@ export default async function InsightsPage({ params }: { params: Promise<{ local
         }}
         id="json-ld-blog"
       />
-      <InsightsPreview articles={publishedArticles} />
+      <div className="pt-16">
+        <InsightsPreview articles={publishedArticles} />
+      </div>
     </>
   );
 }

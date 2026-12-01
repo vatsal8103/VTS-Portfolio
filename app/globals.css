@@ -63,36 +63,90 @@
   --stagger-rows: 0.06s;
 }
 
-/* CSS Variable aliases for backward & inline style compatibility */
+/* CSS Variable aliases for curated warm poster-inspired dual-theme palette */
 :root {
-  --bg: #F4F1EA;
-  --bg-2: #EAE5DA;
-  --ink: #0E0E0E;
-  --ink-2: #4A4741;
-  --ink-3: #75716B;
-  --line: rgba(14, 14, 14, 0.14);
+  --bg: #FAF3EB;
+  --bg-2: #F2E4D6;
+  --bg-3: #EAD6C3;
+  --ink: #160D09;
+  --ink-2: #5C493F;
+  --ink-3: #856E61;
+  --line: rgba(235, 86, 46, 0.22);
   --accent: #FF5A36;
+  --accent-2: #FF8754;
+  --accent-soft: rgba(255, 90, 54, 0.14);
   --accent-ink: #FFFFFF;
 }
 
-/* Dark theme */
+/* Dark theme - Warm Espresso-Obsidian & Burnt Orange Studio Tint */
 [data-theme="dark"] {
-  --color-bg: var(--color-bg-dark);
-  --color-bg-2: var(--color-bg-2-dark);
-  --color-ink: var(--color-ink-dark);
-  --color-ink-2: var(--color-ink-2-dark);
-  --color-line: var(--color-line-dark);
-  --bg: #0D0D0C;
-  --bg-2: #161614;
-  --ink: #F4F1EA;
-  --ink-2: #A29E94;
-  --ink-3: #6B6860;
-  --line: rgba(244, 241, 234, 0.14);
+  --color-bg: #0B0605;
+  --color-bg-2: #160D0A;
+  --color-ink: #FAF5EE;
+  --color-ink-2: #BFB0A4;
+  --color-line: rgba(255, 108, 64, 0.2);
+  --bg: #0B0605;
+  --bg-2: #160D0A;
+  --bg-3: #22120D;
+  --ink: #FAF5EE;
+  --ink-2: #BFB0A4;
+  --ink-3: #7E6E64;
+  --line: rgba(255, 108, 64, 0.2);
+}
+
+/* Warm tinted surface & subtle glow utilities */
+.surface-tinted {
+  background: linear-gradient(155deg, rgba(255, 90, 54, 0.08) 0%, var(--bg-2) 60%);
+  border: 1px solid var(--line);
+}
+
+.section-warm-glow {
+  background-image: radial-gradient(ellipse 70% 45% at 80% 20%, rgba(255, 90, 54, 0.11), transparent 68%);
+}
+
+/* Outlined display numerals for Work poster cards (tinted warm orange before hover) */
+.poster-index-stroke {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 118, 76, 0.45);
+  transition: -webkit-text-stroke-color 0.5s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover .poster-index-stroke {
+  -webkit-text-stroke-color: rgba(14, 14, 14, 0.88);
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 12s linear infinite;
 }
 
 /* Base styles */
 * {
   box-sizing: border-box;
+}
+
+/* Hide default cursor globally only when custom cursor is active */
+html.has-custom-cursor,
+html.has-custom-cursor body,
+html.has-custom-cursor a,
+html.has-custom-cursor button,
+html.has-custom-cursor [role="button"],
+html.has-custom-cursor [data-cursor] {
+  cursor: none !important;
+}
+
+html.has-custom-cursor input,
+html.has-custom-cursor textarea,
+html.has-custom-cursor select {
+  cursor: text !important;
 }
 
 html {
@@ -103,8 +157,8 @@ html {
 }
 
 body {
-  background-color: var(--color-bg);
-  color: var(--color-ink);
+  background-color: var(--bg);
+  color: var(--ink);
   font-family: var(--font-display);
   font-size: var(--text-body);
   line-height: var(--leading-body);
@@ -173,10 +227,12 @@ body {
 .text-body { font-size: var(--text-body); line-height: var(--leading-body); }
 .text-mono { font-size: var(--text-mono); text-transform: uppercase; letter-spacing: 0.04em; }
 
-.container-portfolio {
-  max-width: var(--container-max);
-  margin: 0 auto;
-  padding: 0 var(--padding-side);
+@layer components {
+  .container-portfolio {
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--padding-side);
+  }
 }
 
 .section-padding {

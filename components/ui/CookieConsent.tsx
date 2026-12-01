@@ -5,7 +5,7 @@ import { gsap } from 'gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTranslations } from 'next-intl';
 import { getEase } from '@/lib/motion';
-import Link from 'next/link';
+import { Link } from '@/lib/i18n';
 
 interface CookieConsentProps {
   onAcceptAll: () => void;
@@ -101,9 +101,8 @@ export function CookieConsentBanner({ onAcceptAll, onRejectAll, onOpenSettings }
   return (
     <div
       ref={bannerRef}
-      className="fixed bottom-6 left-6 right-6 md:max-w-md z-50"
+      className="fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-sm z-50"
       style={{
-        y: 100,
         opacity: 0,
         pointerEvents: show ? 'auto' : 'none',
       }}
@@ -113,55 +112,52 @@ export function CookieConsentBanner({ onAcceptAll, onRejectAll, onOpenSettings }
     >
       <div
         ref={contentRef}
-        className="relative p-6 rounded-[16px] shadow-2xl"
+        className="relative p-4 sm:p-5 rounded-[18px] shadow-2xl surface-tinted backdrop-blur-md"
         style={{
-          backgroundColor: 'var(--bg-2)',
-          border: '1px solid var(--line)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          boxShadow: '0 20px 45px -15px rgba(0, 0, 0, 0.5)',
         }}
       >
-        <p id="cookie-consent-description" className="text-body mb-4" style={{ color: 'var(--ink-2)' }}>
-          {t('cookies.bannerText') || 'We use cookies to enhance your experience, analyze traffic, and personalize content. By clicking "Accept All", you consent to our use of cookies.'}
+        <p id="cookie-consent-description" className="text-xs sm:text-sm leading-relaxed mb-3.5" style={{ color: 'var(--ink-2)' }}>
+          {t('cookies.bannerText') || 'This site uses essential storage to save your theme and language preferences.'}
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={handleAcceptAll}
             data-cursor="link"
-            className="flex-1 px-6 py-3 rounded-full font-mono text-sm uppercase tracking-wider transition-all"
+            className="flex-1 px-4 py-2 rounded-full font-mono text-[11px] uppercase tracking-wider transition-transform hover:scale-[1.02]"
             style={{
               backgroundColor: 'var(--accent)',
-              color: 'var(--accent-ink)',
-              border: '2px solid var(--accent)',
+              color: '#FFFFFF',
             }}
           >
-            {t('cookies.acceptAll') || 'Accept All'}
+            {t('cookies.acceptAll') || 'Accept'}
           </button>
 
           <button
             onClick={handleRejectAll}
             data-cursor="link"
-            className="flex-1 px-6 py-3 rounded-full font-mono text-sm uppercase tracking-wider transition-all"
+            className="px-4 py-2 rounded-full font-mono text-[11px] uppercase tracking-wider transition-colors hover:border-[var(--accent)]"
             style={{
               backgroundColor: 'transparent',
               color: 'var(--ink)',
-              border: '2px solid var(--line)',
+              border: '1px solid var(--line)',
             }}
           >
-            {t('cookies.rejectAll') || 'Reject All'}
+            {t('cookies.rejectAll') || 'Decline'}
           </button>
 
           <button
             onClick={onOpenSettings}
             data-cursor="link"
-            className="flex-1 px-6 py-3 rounded-full font-mono text-sm uppercase tracking-wider transition-all"
+            className="px-3.5 py-2 rounded-full font-mono text-[11px] uppercase tracking-wider transition-colors hover:text-[var(--accent)]"
             style={{
               backgroundColor: 'transparent',
               color: 'var(--ink-2)',
-              border: '2px solid var(--line)',
+              border: '1px solid var(--line)',
             }}
           >
-            {t('cookies.settings') || 'Settings'}
+            {t('cookies.settings') || 'Preferences'}
           </button>
         </div>
       </div>

@@ -1,20 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Link } from '@/lib/i18n';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useTranslations } from 'next-intl';
-import { getEase } from '@/lib/motion';
 import type { SiteConfig } from '@/lib/schema';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-// Live Local Clock
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 function LiveClock({ timeZone, city, country }: { timeZone: string; city: string; country: string }) {
   const [time, setTime] = useState('--:--');
   const [colonVisible, setColonVisible] = useState(true);
@@ -39,52 +38,56 @@ function LiveClock({ timeZone, city, country }: { timeZone: string; city: string
 
   useEffect(() => {
     if (reducedMotion) return;
-    const blink = setInterval(() => setColonVisible(v => !v), 1000);
+    const blink = setInterval(() => setColonVisible((v) => !v), 1000);
     return () => clearInterval(blink);
   }, [reducedMotion]);
 
   const [hours, minutes] = time.split(':');
 
   return (
-    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-mono text-xs uppercase tracking-wider backdrop-blur-md"
-      style={{ backgroundColor: 'var(--bg-2)', color: 'var(--ink-2)', border: '1px solid var(--line)' }}>
-      <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse" />
-      <span>{hours}</span>
-      <span style={{ opacity: colonVisible ? 1 : 0.2, transition: 'opacity 0.3s' }}>:</span>
-      <span>{minutes}</span>
-      <span className="opacity-60">• {city}, {country}</span>
+    <div
+      className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-mono text-xs uppercase tracking-wider surface-tinted"
+      style={{ color: 'var(--ink)' }}
+    >
+      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
+      <span className="tabular-nums">
+        {hours}
+        <span style={{ opacity: colonVisible ? 1 : 0.25 }}>:</span>
+        {minutes}
+      </span>
+      <span className="opacity-70">
+        {city}, {country}
+      </span>
     </div>
   );
 }
 
-// Availability Status Badge
 function AvailabilityBadge({ text }: { text: string }) {
   const reducedMotion = useReducedMotion();
   const pulseRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (reducedMotion) return;
-    const el = pulseRef.current;
-    if (!el) return;
-
+    if (reducedMotion || !pulseRef.current) return;
     const ctx = gsap.context(() => {
-      gsap.to(el, {
-        scale: 2.2,
+      gsap.to(pulseRef.current, {
+        scale: 2.3,
         opacity: 0,
-        duration: 2,
+        duration: 1.8,
         repeat: -1,
         ease: 'power2.out',
       });
-    }, el);
+    }, pulseRef);
 
     return () => ctx.revert();
   }, [reducedMotion]);
 
   return (
-    <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full font-mono text-xs uppercase tracking-wider backdrop-blur-md"
-      style={{ backgroundColor: 'var(--bg-2)', color: 'var(--ink-2)', border: '1px solid var(--line)' }}>
+    <div
+      className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full font-mono text-xs uppercase tracking-wider surface-tinted"
+      style={{ color: 'var(--ink)' }}
+    >
       <span className="relative flex h-2 w-2">
-        <span ref={pulseRef} className="absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-75" />
+        <span ref={pulseRef} className="absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-80" />
         <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]" />
       </span>
       <span>{text}</span>
@@ -92,26 +95,19 @@ function AvailabilityBadge({ text }: { text: string }) {
   );
 }
 
-// Animated Scroll Mouse Cue
-function ScrollExploreCue() {
+function ScrollCue() {
   const reducedMotion = useReducedMotion();
-  const wheelRef = useRef<HTMLSpanElement>(null);
+  const dropRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (reducedMotion) return;
-    const wheel = wheelRef.current;
-    if (!wheel) return;
-
+    if (reducedMotion || !dropRef.current) return;
     const ctx = gsap.context(() => {
-      gsap.to(wheel, {
-        y: 6,
-        opacity: 0,
-        duration: 1.4,
-        repeat: -1,
-        ease: 'power2.inOut',
-      });
-    }, wheel);
-
+      gsap.fromTo(
+        dropRef.current,
+        { yPercent: -100 },
+        { yPercent: 200, duration: 1.35, repeat: -1, ease: 'power2.inOut' }
+      );
+    }, dropRef);
     return () => ctx.revert();
   }, [reducedMotion]);
 
@@ -125,14 +121,15 @@ function ScrollExploreCue() {
   return (
     <button
       onClick={scrollToWork}
-      className="group inline-flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-left cursor-pointer transition-opacity hover:opacity-100"
-      style={{ color: 'var(--ink-2)' }}
+      data-cursor="link"
+      className="group inline-flex items-center gap-3 font-mono text-xs uppercase tracking-widest cursor-pointer transition-colors hover:text-[var(--accent)]"
+      style={{ color: 'var(--ink)' }}
       aria-label="Scroll to explore work"
     >
-      <div className="w-5 h-8 rounded-full border-2 border-current flex justify-center pt-1.5 transition-colors group-hover:border-[var(--accent)]">
-        <span ref={wheelRef} className="w-1 h-1.5 rounded-full bg-current group-hover:bg-[var(--accent)]" />
-      </div>
-      <span className="group-hover:text-[var(--accent)] transition-colors">Scroll to explore</span>
+      <span className="relative w-px h-8 bg-[var(--line)] overflow-hidden block">
+        <span ref={dropRef} className="absolute inset-x-0 top-0 h-1/2 bg-[var(--accent)] block" />
+      </span>
+      <span>Scroll</span>
     </button>
   );
 }
@@ -141,336 +138,664 @@ interface HeroProps {
   siteConfig: SiteConfig;
 }
 
+const FIRST_NAME = 'VATSAL'.split('');
+const LAST_NAME = 'CHAUHAN'.split('');
+
 export function Hero({ siteConfig }: HeroProps) {
   const reducedMotion = useReducedMotion();
-  const t = useTranslations();
 
   const heroRef = useRef<HTMLElement>(null);
-  const leftColRef = useRef<HTMLDivElement>(null);
-  const visualCardRef = useRef<HTMLDivElement>(null);
-  const glowOrbRef = useRef<HTMLDivElement>(null);
-  const floatingBadge1Ref = useRef<HTMLDivElement>(null);
-  const floatingBadge2Ref = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const firstLineRef = useRef<HTMLSpanElement>(null);
+  const secondLineRef = useRef<HTMLSpanElement>(null);
+  const portraitScrollRef = useRef<HTMLDivElement>(null);
+  const portraitWrapRef = useRef<HTMLDivElement>(null);
+  const auraRef = useRef<HTMLDivElement>(null);
+  const orbitOuterRef = useRef<SVGSVGElement>(null);
+  const orbitInnerRef = useRef<SVGSVGElement>(null);
+  const metaScrollRef = useRef<HTMLDivElement>(null);
+  const metaRef = useRef<HTMLDivElement>(null);
+  const topCornerRef = useRef<HTMLDivElement>(null);
+  const magBtnRef = useRef<HTMLAnchorElement>(null);
 
-  const name = siteConfig?.name || 'Vatsal Chauhan';
-  const role = siteConfig?.role || 'Full Stack Developer | AI/ML Enthusiast';
-  const availability = 'Available for internships & collaborations';
   const timezone = siteConfig?.timezone || 'Asia/Kolkata';
   const city = siteConfig?.location?.split(',')[0] || 'Raipur';
   const country = siteConfig?.location?.split(',')[1]?.trim() || 'India';
+  const shortBio =
+    siteConfig?.shortBio ||
+    'Full Stack Developer skilled in React.js, Next.js, Node.js, and Python, building fast & intelligent applications.';
 
-  // 3D Parallax Tilt Effect on Mouse Move
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (reducedMotion || !visualCardRef.current) return;
-    const card = visualCardRef.current;
-    const rect = card.getBoundingClientRect();
-    const x = e.clientX - rect.left - rect.width / 2;
-    const y = e.clientY - rect.top - rect.height / 2;
-
-    gsap.to(card, {
-      rotationY: x * 0.04,
-      rotationX: -y * 0.04,
-      transformPerspective: 1000,
-      ease: 'power1.out',
-      duration: 0.5,
-    });
-
-    if (floatingBadge1Ref.current) {
-      gsap.to(floatingBadge1Ref.current, {
-        x: x * 0.06,
-        y: y * 0.06,
-        duration: 0.6,
-        ease: 'power1.out',
-      });
-    }
-
-    if (floatingBadge2Ref.current) {
-      gsap.to(floatingBadge2Ref.current, {
-        x: -x * 0.05,
-        y: -y * 0.05,
-        duration: 0.6,
-        ease: 'power1.out',
-      });
-    }
-  }, [reducedMotion]);
-
-  const handleMouseLeave = useCallback(() => {
-    if (reducedMotion || !visualCardRef.current) return;
-    gsap.to(visualCardRef.current, {
-      rotationY: 0,
-      rotationX: 0,
-      duration: 0.8,
-      ease: 'elastic.out(1, 0.4)',
-    });
-    if (floatingBadge1Ref.current) {
-      gsap.to(floatingBadge1Ref.current, { x: 0, y: 0, duration: 0.8, ease: 'power2.out' });
-    }
-    if (floatingBadge2Ref.current) {
-      gsap.to(floatingBadge2Ref.current, { x: 0, y: 0, duration: 0.8, ease: 'power2.out' });
-    }
-  }, [reducedMotion]);
-
-  // Entrance & Scroll Animation Timeline
+  // Interactive Kinetic Dot-Matrix Field + Ember Canvas (reacts to pointer smoothly)
   useEffect(() => {
+    if (reducedMotion || typeof window === 'undefined') return;
+    const canvas = canvasRef.current;
+    const section = heroRef.current;
+    if (!canvas || !section) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animId = 0;
+    let width = 0;
+    let height = 0;
+    const pointer = { x: -9999, y: -9999, active: false };
+
+    interface DotNode {
+      bx: number;
+      by: number;
+      x: number;
+      y: number;
+      phase: number;
+      isAccent: boolean;
+    }
+
+    let nodes: DotNode[] = [];
+
+    const setupGrid = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = section.clientWidth;
+      height = section.clientHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const spacing = width < 768 ? 38 : 44;
+      nodes = [];
+      for (let x = spacing * 0.5; x < width; x += spacing) {
+        for (let y = spacing * 0.5; y < height; y += spacing) {
+          nodes.push({
+            bx: x,
+            by: y,
+            x,
+            y,
+            phase: (x + y) * 0.012,
+            isAccent: (Math.round(x / spacing) + Math.round(y / spacing)) % 5 === 0,
+          });
+        }
+      }
+    };
+
+    setupGrid();
+
+    const onMove = (e: PointerEvent) => {
+      const rect = section.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+      pointer.active = true;
+    };
+
+    const onLeave = () => {
+      pointer.active = false;
+    };
+
+    let t = 0;
+    const render = () => {
+      t += 0.02;
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        const wave = Math.sin(t + n.phase) * 1.4;
+        let tx = n.bx + wave;
+        let ty = n.by + Math.cos(t + n.phase) * 1.4;
+        let radius = n.isAccent ? 1.5 : 1.0;
+        let alpha = n.isAccent ? 0.24 : 0.1;
+
+        if (pointer.active) {
+          const dx = tx - pointer.x;
+          const dy = ty - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          const maxDist = 170;
+          if (dist < maxDist && dist > 0) {
+            const strength = 1 - dist / maxDist;
+            tx += (dx / dist) * strength * 16;
+            ty += (dy / dist) * strength * 16;
+            radius += strength * 2.2;
+            alpha = Math.min(0.88, alpha + strength * 0.62);
+          }
+        }
+
+        n.x += (tx - n.x) * 0.16;
+        n.y += (ty - n.y) * 0.16;
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = n.isAccent
+          ? `rgba(255, 90, 54, ${alpha})`
+          : `rgba(255, 160, 120, ${alpha})`;
+        ctx.fill();
+      }
+
+      animId = requestAnimationFrame(render);
+    };
+
+    animId = requestAnimationFrame(render);
+    section.addEventListener('pointermove', onMove, { passive: true });
+    section.addEventListener('pointerleave', onLeave);
+    window.addEventListener('resize', setupGrid);
+
+    return () => {
+      cancelAnimationFrame(animId);
+      section.removeEventListener('pointermove', onMove);
+      section.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('resize', setupGrid);
+    };
+  }, [reducedMotion]);
+
+  // Multi-layer 3D Mouse Depth Parallax across Portrait, Aura, and Orbit Rings
+  const handleStageMouseMove = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      if (reducedMotion || !heroRef.current) return;
+      const rect = heroRef.current.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+
+      if (portraitWrapRef.current) {
+        gsap.to(portraitWrapRef.current, {
+          x: nx * 24,
+          y: ny * 18,
+          rotationY: nx * 7,
+          rotationX: -ny * 5,
+          transformPerspective: 1200,
+          duration: 0.65,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      }
+
+      if (auraRef.current) {
+        gsap.to(auraRef.current, {
+          x: -nx * 36,
+          y: -ny * 28,
+          duration: 0.85,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      }
+
+      if (orbitOuterRef.current) {
+        gsap.to(orbitOuterRef.current, {
+          x: nx * 14,
+          y: ny * 14,
+          duration: 0.8,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      }
+    },
+    [reducedMotion]
+  );
+
+  const handleStageMouseLeave = useCallback(() => {
     if (reducedMotion) return;
+    if (portraitWrapRef.current) {
+      gsap.to(portraitWrapRef.current, {
+        x: 0,
+        y: 0,
+        rotationY: 0,
+        rotationX: 0,
+        duration: 0.9,
+        ease: 'power3.out',
+        overwrite: 'auto',
+      });
+    }
+    if (auraRef.current) {
+      gsap.to(auraRef.current, { x: 0, y: 0, duration: 1.0, ease: 'power3.out', overwrite: 'auto' });
+    }
+  }, [reducedMotion]);
+
+  // Magnetic pull on Connect CTA
+  const handleMagMove = useCallback(
+    (e: React.PointerEvent<HTMLAnchorElement>) => {
+      if (reducedMotion || !magBtnRef.current) return;
+      const rect = magBtnRef.current.getBoundingClientRect();
+      const dx = (e.clientX - rect.left - rect.width / 2) * 0.35;
+      const dy = (e.clientY - rect.top - rect.height / 2) * 0.35;
+      gsap.to(magBtnRef.current, { x: dx, y: dy, duration: 0.3, ease: 'power3.out', overwrite: 'auto' });
+    },
+    [reducedMotion]
+  );
+
+  const handleMagLeave = useCallback(() => {
+    if (reducedMotion || !magBtnRef.current) return;
+    gsap.to(magBtnRef.current, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1, 0.4)', overwrite: 'auto' });
+  }, [reducedMotion]);
+
+  // Heavy Entrance & Bidirectional Scroll Scrub Choreography
+  useIsomorphicLayoutEffect(() => {
+    if (reducedMotion || !heroRef.current) return;
 
     const ctx = gsap.context(() => {
-      // Entrance animation
-      const tl = gsap.timeline({
-        defaults: { ease: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-      });
+      // 1. Continuous orbital ring rotation
+      if (orbitOuterRef.current) {
+        gsap.to(orbitOuterRef.current, {
+          rotation: 360,
+          duration: 42,
+          repeat: -1,
+          ease: 'none',
+        });
+      }
+      if (orbitInnerRef.current) {
+        gsap.to(orbitInnerRef.current, {
+          rotation: -360,
+          duration: 28,
+          repeat: -1,
+          ease: 'none',
+        });
+      }
 
-      tl.fromTo(
-        '.hero-stagger-item',
-        { y: 60, opacity: 0 },
-        { y: 0, opacity: 1, duration: 1, stagger: 0.08, delay: 0.2 }
-      );
+      // 2. Monumental Entrance Timeline
+      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
 
-      if (visualCardRef.current) {
+      if (topCornerRef.current) {
         tl.fromTo(
-          visualCardRef.current,
-          { scale: 0.92, opacity: 0, y: 40 },
-          { scale: 1, opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' },
-          '-=0.8'
+          topCornerRef.current,
+          { y: -24, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.85, delay: 0.1 }
         );
       }
 
-      if (glowOrbRef.current) {
+      tl.fromTo(
+        '.hero-kicker',
+        { x: -30, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.8 },
+        '-=0.6'
+      );
+
+      tl.fromTo(
+        '.hero-char',
+        { yPercent: 125, rotateX: -40, scale: 0.84, opacity: 0 },
+        {
+          yPercent: 0,
+          rotateX: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 1.05,
+          stagger: 0.04,
+          ease: 'expo.out',
+        },
+        '-=0.65'
+      );
+
+      if (portraitWrapRef.current) {
         tl.fromTo(
-          glowOrbRef.current,
-          { scale: 0.5, opacity: 0 },
-          { scale: 1, opacity: 0.85, duration: 1.5, ease: 'power2.out' },
+          portraitWrapRef.current,
+          { scale: 1.14, y: 36, opacity: 0.25 },
+          { scale: 1, y: 0, opacity: 1, duration: 1.25, ease: 'expo.out' },
+          '-=1.0'
+        );
+      }
+
+      if (auraRef.current) {
+        tl.fromTo(
+          auraRef.current,
+          { scale: 0.7, opacity: 0.2 },
+          { scale: 1, opacity: 1, duration: 1.3, ease: 'power3.out' },
           '-=1.2'
         );
       }
 
-      // Scroll Parallax Scrub
-      if (heroRef.current && visualCardRef.current) {
-        gsap.to(visualCardRef.current, {
-          y: -80,
-          scale: 0.96,
-          opacity: 0.85,
-          scrollTrigger: {
-            trigger: heroRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 1.2,
-          },
-        });
+      if (metaRef.current) {
+        tl.fromTo(
+          metaRef.current.children,
+          { y: 30, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.85, stagger: 0.08 },
+          '-=0.9'
+        );
+      }
 
-        if (leftColRef.current) {
-          gsap.to(leftColRef.current, {
-            y: -40,
-            opacity: 0.6,
+      // 3. Bidirectional Scroll Scrub on SEPARATE outer scroll wrappers (zero conflict with entrance tweens!)
+      if (firstLineRef.current) {
+        gsap.fromTo(
+          firstLineRef.current,
+          { xPercent: 0 },
+          {
+            xPercent: -8,
+            ease: 'none',
             scrollTrigger: {
               trigger: heroRef.current,
               start: 'top top',
               end: 'bottom top',
-              scrub: 1,
+              scrub: 0.65,
             },
-          });
-        }
+          }
+        );
+      }
+
+      if (secondLineRef.current) {
+        gsap.fromTo(
+          secondLineRef.current,
+          { xPercent: 0 },
+          {
+            xPercent: 8,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.65,
+            },
+          }
+        );
+      }
+
+      if (portraitScrollRef.current) {
+        gsap.fromTo(
+          portraitScrollRef.current,
+          { yPercent: 0, scale: 1, opacity: 1 },
+          {
+            yPercent: -12,
+            scale: 1.06,
+            opacity: 0.35,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.6,
+            },
+          }
+        );
+      }
+
+      if (metaScrollRef.current) {
+        gsap.fromTo(
+          metaScrollRef.current,
+          { y: 0, opacity: 1 },
+          {
+            y: -30,
+            opacity: 0.2,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.5,
+            },
+          }
+        );
       }
     }, heroRef);
 
     return () => ctx.revert();
   }, [reducedMotion]);
 
+  const handleLetterHover = (e: React.MouseEvent<HTMLSpanElement>) => {
+    if (reducedMotion) return;
+    gsap.to(e.currentTarget, {
+      y: -12,
+      scale: 1.1,
+      duration: 0.3,
+      ease: 'power2.out',
+      overwrite: 'auto',
+    });
+  };
+
+  const handleLetterLeave = (e: React.MouseEvent<HTMLSpanElement>) => {
+    if (reducedMotion) return;
+    gsap.to(e.currentTarget, {
+      y: 0,
+      scale: 1,
+      duration: 0.65,
+      ease: 'elastic.out(1, 0.45)',
+      overwrite: 'auto',
+    });
+  };
+
   return (
     <section
       ref={heroRef}
       id="hero"
-      className="relative flex flex-col justify-between overflow-hidden min-h-[100svh]"
+      onPointerMove={handleStageMouseMove}
+      onPointerLeave={handleStageMouseLeave}
+      className="relative w-full min-h-[100svh] flex flex-col justify-between overflow-hidden"
       style={{
-        paddingTop: 'clamp(90px, 14vh, 140px)',
-        paddingBottom: 'clamp(32px, 5vh, 60px)',
         backgroundColor: 'var(--bg)',
+        backgroundImage:
+          'radial-gradient(ellipse 65% 60% at 76% 46%, rgba(255, 90, 54, 0.22) 0%, rgba(168, 42, 14, 0.1) 42%, transparent 74%)',
       }}
-      aria-label="Hero Introduction"
+      aria-label="Hero Showcase"
     >
-      {/* Background ambient orange glow orb */}
-      <div
-        ref={glowOrbRef}
-        className="absolute top-1/4 right-[5%] w-[450px] lg:w-[650px] h-[450px] lg:h-[650px] rounded-full pointer-events-none blur-[120px] -z-0"
-        style={{
-          background: 'radial-gradient(circle, rgba(255, 90, 54, 0.28) 0%, rgba(255, 87, 34, 0.08) 50%, transparent 75%)',
-        }}
+      {/* Interactive Kinetic Dot-Matrix Background Canvas */}
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
         aria-hidden="true"
       />
 
-      {/* Decorative vector background curves inspired by uploaded banner */}
-      <svg
-        className="absolute top-10 right-0 w-[55%] h-[90%] pointer-events-none opacity-20 -z-0 hidden md:block"
-        viewBox="0 0 700 700"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <circle cx="450" cy="350" r="280" stroke="var(--accent)" strokeWidth="1" strokeDasharray="4 6" />
-        <circle cx="450" cy="350" r="380" stroke="var(--accent)" strokeWidth="0.75" />
-        <circle cx="450" cy="350" r="480" stroke="var(--accent)" strokeWidth="0.5" />
-      </svg>
-
-      <div className="container-portfolio relative z-10 w-full my-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          
-          {/* Left Column: Typography & Badges */}
-          <div ref={leftColRef} className="lg:col-span-7 flex flex-col justify-center">
-            
-            {/* Top Tag & Connect CTA */}
-            <div className="hero-stagger-item flex flex-wrap items-center justify-between gap-4 mb-6">
-              <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider px-3.5 py-1.5 rounded-full"
-                style={{ backgroundColor: 'var(--bg-2)', color: 'var(--ink)', border: '1px solid var(--line)' }}>
-                <span className="text-[var(--accent)] font-bold text-sm leading-none">&lt;/&gt;</span>
-                <span>Full Stack Developer</span>
-              </div>
-
-              <Link
-                href="/contact"
-                className="group relative inline-flex items-center gap-2 px-5 py-2 rounded-full font-mono text-xs uppercase tracking-wider overflow-hidden transition-all duration-300 hover:shadow-lg"
-                style={{
-                  backgroundColor: 'var(--ink)',
-                  color: 'var(--bg)',
-                  border: '1px solid var(--ink)',
-                }}
-                data-cursor="link"
-              >
-                <span className="relative z-10 transition-transform duration-300 group-hover:translate-x-0.5">Let&apos;s Connect</span>
-                <span className="relative z-10 transition-transform duration-300 group-hover:translate-x-1">→</span>
-                <span
-                  className="absolute inset-0 bg-[var(--accent)] translate-y-full transition-transform duration-300 ease-out group-hover:translate-y-0"
-                  aria-hidden="true"
-                />
-              </Link>
-            </div>
-
-            {/* Greeting */}
-            <div className="hero-stagger-item flex items-center gap-3 mb-3">
-              <span className="font-mono text-xs md:text-sm font-semibold uppercase tracking-[0.2em]" style={{ color: 'var(--accent)' }}>
-                HELLO, I&apos;M
-              </span>
-              <span className="h-[1.5px] w-12 bg-[var(--accent)] opacity-80" />
-            </div>
-
-            {/* Main Name Heading with Melon-style Monumental Typography */}
-            <h1
-              id="hero-heading"
-              className="hero-stagger-item font-semibold tracking-tight text-[clamp(2.75rem,7.5vw,7.5rem)] leading-[0.92] mb-6"
-              style={{ fontFamily: 'var(--font-display)', color: 'var(--ink)' }}
-            >
-              <span className="block">Vatsal</span>
-              <span className="block text-[var(--accent)] relative inline-block">
-                Chauhan
-                <span className="inline-block w-3 h-[0.14em] ml-1 bg-[var(--accent)] align-baseline animate-pulse" />
-              </span>
-            </h1>
-
-            {/* Subtitle / Core Strengths */}
-            <p
-              className="hero-stagger-item text-base sm:text-lg md:text-xl font-normal leading-relaxed max-w-xl mb-8"
-              style={{ color: 'var(--ink-2)' }}
-            >
-              Full Stack Developer &bull; C++ Enthusiast &bull; Problem Solver specializing in intelligent, motion-driven web applications and scalable modern systems.
-            </p>
-
-            {/* Status Pills */}
-            <div className="hero-stagger-item flex flex-wrap items-center gap-3">
-              <AvailabilityBadge text={availability} />
-              <LiveClock timeZone={timezone} city={city} country={country} />
-            </div>
-          </div>
-
-          {/* Right Column: Visual Portrait Card with 3D Tilt & Badges */}
+      {/* Top Strip (below fixed Header) */}
+      <div className="container-portfolio relative z-10 w-full pt-24 lg:pt-28">
+        <div ref={topCornerRef} className="flex items-center justify-between gap-4">
           <div
-            className="lg:col-span-5 relative flex justify-center lg:justify-end"
-            onMouseMove={handleMouseMove}
-            onMouseLeave={handleMouseLeave}
+            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest px-3.5 py-1.5 rounded-full surface-tinted"
+            style={{ color: 'var(--ink)' }}
           >
-            {/* Card Container */}
-            <div
-              ref={visualCardRef}
-              className="relative w-full max-w-[420px] aspect-[4/5] rounded-[32px] p-2.5 shadow-2xl transition-shadow duration-500 hover:shadow-orange-500/20"
-              style={{
-                backgroundColor: 'var(--bg-2)',
-                border: '1px solid var(--line)',
-                transformStyle: 'preserve-3d',
-              }}
-            >
-              {/* Inner clipping container */}
-              <div className="relative w-full h-full rounded-[24px] overflow-hidden bg-gradient-to-b from-[#1b1b1d] to-[#0d0d0f]">
-                {/* Ambient orange glow in card */}
-                <div
-                  className="absolute bottom-[-10%] right-[-10%] w-[260px] h-[260px] rounded-full blur-[70px] pointer-events-none"
-                  style={{ background: 'radial-gradient(circle, #FF5A36 0%, transparent 70%)' }}
-                />
-
-                {/* Portrait Image */}
-                <Image
-                  src="/media/hero/vatsal-portrait.jpg"
-                  alt="Vatsal Chauhan portrait"
-                  fill
-                  priority
-                  sizes="(max-width: 768px) 90vw, 420px"
-                  className="object-cover object-top transition-transform duration-700 hover:scale-105"
-                />
-
-                {/* Subtle vignette gradient overlay */}
-                <div
-                  className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/80 via-transparent to-black/10"
-                  aria-hidden="true"
-                />
-
-                {/* Bottom glassmorphic name strip */}
-                <div className="absolute bottom-4 left-4 right-4 p-3 rounded-[16px] backdrop-blur-md bg-black/40 border border-white/10 flex items-center justify-between text-white">
-                  <div>
-                    <p className="font-semibold text-sm leading-tight">Vatsal Chauhan</p>
-                    <p className="font-mono text-[10px] text-[var(--accent)] tracking-wider uppercase">AI/ML & Full Stack</p>
-                  </div>
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" title="Active Developer" />
-                </div>
-              </div>
-
-              {/* Floating Badge 1: Next.js & React 19 */}
-              <div
-                ref={floatingBadge1Ref}
-                className="absolute -top-4 -left-4 sm:-left-6 px-4 py-2 rounded-2xl backdrop-blur-xl bg-white/90 dark:bg-black/80 shadow-xl border border-black/10 dark:border-white/15 flex items-center gap-2.5 pointer-events-none"
-                style={{ color: 'var(--ink)' }}
-              >
-                <div className="w-7 h-7 rounded-xl bg-[var(--accent)] flex items-center justify-center text-white font-bold text-xs">
-                  ⚡
-                </div>
-                <div>
-                  <p className="font-semibold text-xs leading-none">Next.js 15 & React 19</p>
-                  <p className="font-mono text-[9px] text-[var(--ink-2)] mt-0.5">High Performance</p>
-                </div>
-              </div>
-
-              {/* Floating Badge 2: SIH 2026 / AI Project */}
-              <div
-                ref={floatingBadge2Ref}
-                className="absolute -bottom-4 -right-2 sm:-right-4 px-4 py-2 rounded-2xl backdrop-blur-xl bg-white/90 dark:bg-black/80 shadow-xl border border-black/10 dark:border-white/15 flex items-center gap-2.5 pointer-events-none"
-                style={{ color: 'var(--ink)' }}
-              >
-                <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-xs">
-                  🛰️
-                </div>
-                <div>
-                  <p className="font-semibold text-xs leading-none">SatQuery AI</p>
-                  <p className="font-mono text-[9px] text-[var(--ink-2)] mt-0.5">Vision-Language Model</p>
-                </div>
-              </div>
-            </div>
+            <span className="text-[var(--accent)] font-bold">&lt;/&gt;</span>
+            <span>Full Stack &amp; AI Engineer</span>
           </div>
 
+          <Link
+            ref={magBtnRef}
+            href="/contact"
+            data-cursor="link"
+            onPointerMove={handleMagMove}
+            onPointerLeave={handleMagLeave}
+            className="hidden sm:inline-flex items-center gap-2 px-5 py-2 rounded-full font-mono text-xs uppercase tracking-wider shadow-[0_8px_24px_rgba(255,90,54,0.3)] transition-colors"
+            style={{
+              backgroundColor: 'var(--accent)',
+              color: '#FFFFFF',
+            }}
+          >
+            <span>Let&apos;s Connect</span>
+            <span>→</span>
+          </Link>
         </div>
       </div>
 
-      {/* Bottom Row: Scroll Explore Cue */}
-      <div className="container-portfolio relative z-10 w-full pt-8 lg:pt-12">
-        <div className="flex items-center justify-between border-t border-[var(--line)] pt-5">
-          <ScrollExploreCue />
-          <div className="font-mono text-xs uppercase tracking-wider hidden sm:block" style={{ color: 'var(--ink-2)' }}>
-            PORTFOLIO 2026 // SCROLL DRIVEN
+      {/* Main Monumental Split Stage: Animated Dot-Matrix Name + Feathered Studio Portrait */}
+      <div className="container-portfolio relative z-10 w-full my-auto py-6 lg:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 items-center">
+          {/* Left: Kinetic Dot-Matrix Display Typography */}
+          <div className="lg:col-span-7 flex flex-col justify-center" style={{ perspective: '1000px' }}>
+            <div className="hero-kicker flex items-center gap-3 mb-4">
+              <span className="font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.26em] text-[var(--accent)]">
+                HELLO, I&apos;M
+              </span>
+              <span className="h-[1.5px] w-14 bg-[var(--accent)]" />
+            </div>
+
+            <h1
+              className="font-black uppercase tracking-[-0.02em] leading-[0.88] select-none"
+              style={{ fontFamily: 'var(--font-display)' }}
+              aria-label="Vatsal Chauhan"
+            >
+              {/* Line 1: VATSAL (Ivory / Ink Halftone Dot Matrix) */}
+              <span
+                ref={firstLineRef}
+                className="block overflow-hidden py-1"
+                style={{ fontSize: 'clamp(3.3rem, 8.6vw, 8.2rem)' }}
+              >
+                {FIRST_NAME.map((char, idx) => (
+                  <span
+                    key={`fn-${idx}`}
+                    onMouseEnter={handleLetterHover}
+                    onMouseLeave={handleLetterLeave}
+                    className="hero-char inline-block cursor-default"
+                    style={{
+                      backgroundImage: 'radial-gradient(circle, var(--ink) 43%, transparent 48%)',
+                      backgroundSize: '7px 7px',
+                      WebkitBackgroundClip: 'text',
+                      backgroundClip: 'text',
+                      color: 'transparent',
+                      WebkitTextStroke: '0.4px rgba(255, 255, 255, 0.14)',
+                    }}
+                  >
+                    {char}
+                  </span>
+                ))}
+              </span>
+
+              {/* Line 2: CHAUHAN (Vibrant Burnt Orange Halftone Dot Matrix) */}
+              <span
+                ref={secondLineRef}
+                className="block overflow-hidden py-1"
+                style={{ fontSize: 'clamp(3.3rem, 8.6vw, 8.2rem)' }}
+              >
+                {LAST_NAME.map((char, idx) => (
+                  <span
+                    key={`ln-${idx}`}
+                    onMouseEnter={handleLetterHover}
+                    onMouseLeave={handleLetterLeave}
+                    className="hero-char inline-block cursor-default"
+                    style={{
+                      backgroundImage: 'radial-gradient(circle, #FF5A36 45%, transparent 50%)',
+                      backgroundSize: '7px 7px',
+                      WebkitBackgroundClip: 'text',
+                      backgroundClip: 'text',
+                      color: 'transparent',
+                      filter: 'drop-shadow(0 0 18px rgba(255, 90, 54, 0.22))',
+                    }}
+                  >
+                    {char}
+                  </span>
+                ))}
+              </span>
+            </h1>
+
+            <div className="hero-kicker flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-5 font-mono text-xs sm:text-sm uppercase tracking-widest" style={{ color: 'var(--accent)' }}>
+              <span>Full Stack Developer</span>
+              <span aria-hidden="true">•</span>
+              <span>C++ Enthusiast</span>
+              <span aria-hidden="true">•</span>
+              <span>Problem Solver</span>
+            </div>
+          </div>
+
+          {/* Right: Feathered Seamless Studio Portrait + Rotating Orbital Rings */}
+          <div className="lg:col-span-5 relative flex items-center justify-center lg:justify-end" data-cursor="code">
+            <div
+              ref={portraitScrollRef}
+              className="relative w-full max-w-[440px] lg:max-w-[490px] aspect-[5/6] min-h-[340px] sm:min-h-[420px] flex items-center justify-center"
+            >
+              {/* Studio Orange Glow Aura */}
+              <div
+                ref={auraRef}
+                className="absolute inset-4 rounded-full pointer-events-none"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(255, 90, 54, 0.45) 0%, rgba(215, 58, 22, 0.18) 45%, transparent 72%)',
+                }}
+                aria-hidden="true"
+              />
+
+              {/* Rotating Outer Dashed Orbital Ring */}
+              <svg
+                ref={orbitOuterRef}
+                viewBox="0 0 400 400"
+                className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="200"
+                  cy="200"
+                  r="188"
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth="1"
+                  strokeDasharray="6 10"
+                />
+                <circle cx="200" cy="12" r="3" fill="var(--accent)" />
+                <circle cx="200" cy="388" r="3" fill="var(--accent)" />
+              </svg>
+
+              {/* Counter-Rotating Inner Geometric Arc */}
+              <svg
+                ref={orbitInnerRef}
+                viewBox="0 0 400 400"
+                className="absolute inset-6 w-[calc(100%-3rem)] h-[calc(100%-3rem)] pointer-events-none opacity-35"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="200"
+                  cy="200"
+                  r="175"
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth="1.2"
+                  strokeDasharray="90 220"
+                  strokeLinecap="round"
+                />
+              </svg>
+
+              {/* Feathered Studio Portrait PNG (zero rectangle seam!) */}
+              <div
+                ref={portraitWrapRef}
+                className="relative w-full h-full pointer-events-none"
+                style={{ willChange: 'transform, opacity' }}
+              >
+                <Image
+                  src="/media/hero/vatsal-portrait-stage.png"
+                  alt="Vatsal Chauhan studio portrait"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 90vw, 490px"
+                  className="object-contain object-center drop-shadow-[0_24px_45px_rgba(255,90,54,0.22)]"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Editorial Details Bar integrated smoothly with page */}
+      <div ref={metaScrollRef} className="container-portfolio relative z-10 w-full pb-8 lg:pb-10">
+        <div
+          ref={metaRef}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pt-5 border-t"
+          style={{ borderColor: 'var(--line)' }}
+        >
+          <div className="lg:col-span-7 flex flex-col gap-4">
+            <p className="text-base sm:text-lg leading-relaxed max-w-2xl" style={{ color: 'var(--ink-2)' }}>
+              {shortBio}
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                href="/work"
+                data-cursor="view"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-mono text-xs uppercase tracking-wider transition-all duration-300 hover:scale-105"
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: '#FFFFFF',
+                }}
+              >
+                <span>Explore Work</span>
+                <span>↗</span>
+              </Link>
+              <Link
+                href="/about"
+                data-cursor="link"
+                className="font-mono text-xs uppercase tracking-wider underline underline-offset-4 transition-colors hover:text-[var(--accent)]"
+                style={{ color: 'var(--ink)' }}
+              >
+                About Me
+              </Link>
+              <Link
+                href="/services"
+                data-cursor="link"
+                className="font-mono text-xs uppercase tracking-wider underline underline-offset-4 transition-colors hover:text-[var(--accent)]"
+                style={{ color: 'var(--ink-2)' }}
+              >
+                Services
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
+              <AvailabilityBadge text="Open to opportunities" />
+              <LiveClock timeZone={timezone} city={city} country={country} />
+            </div>
+            <ScrollCue />
           </div>
         </div>
       </div>

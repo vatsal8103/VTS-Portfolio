@@ -47,9 +47,9 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
   };
 
   return (
-    <>
+    <div className="pt-16">
       <ContactCTA siteConfig={siteConfig} />
       <ContactForm siteConfig={siteConfig} />
-    </>
+    </div>
   );
 }

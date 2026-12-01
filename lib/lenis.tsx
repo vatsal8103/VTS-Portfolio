@@ -36,10 +36,11 @@ interface LenisProviderProps {
   options?: LenisOptions;
 }
 
-export function LenisProvider({ children, options = {} }: LenisProviderProps) {
+export function LenisProvider({ children, options }: LenisProviderProps) {
   const lenisRef = useRef<Lenis | null>(null);
-  const rafRef = useRef<number | null>(null);
   const isStoppedRef = useRef(false);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
 
   // Check for reduced motion preference
   const prefersReducedMotion = typeof window !== 'undefined' &&
@@ -71,13 +72,14 @@ export function LenisProvider({ children, options = {} }: LenisProviderProps) {
       return;
     }
 
-    // Initialize Lenis
+    // Initialize Lenis with buttery 60fps configuration
     const lenis = new Lenis({
-      lerp: 0.1,
+      lerp: 0.085,
       smoothWheel: true,
+      wheelMultiplier: 0.95,
       syncTouch: false,
-      touchMultiplier: 2,
-      ...options,
+      touchMultiplier: 1.5,
+      ...optionsRef.current,
     });
 
     lenisRef.current = lenis;
@@ -86,6 +88,7 @@ export function LenisProvider({ children, options = {} }: LenisProviderProps) {
     lenis.on('scroll', ScrollTrigger.update);
 
     // Use GSAP ticker for the render loop
+    gsap.ticker.lagSmoothing(0);
     const updateTicker = (time: number) => {
       if (!isStoppedRef.current) {
         lenis.raf(time * 1000); // GSAP time is in seconds, Lenis expects milliseconds
@@ -94,13 +97,19 @@ export function LenisProvider({ children, options = {} }: LenisProviderProps) {
 
     gsap.ticker.add(updateTicker);
 
+    // Refresh ScrollTrigger once layout settles
+    const refreshTimer = setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 300);
+
     // Cleanup
     return () => {
+      clearTimeout(refreshTimer);
       gsap.ticker.remove(updateTicker);
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [prefersReducedMotion, options]);
+  }, [prefersReducedMotion]);
 
   const value: LenisContextValue = {
     lenis: lenisRef.current,

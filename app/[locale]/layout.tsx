@@ -5,6 +5,7 @@ import { getMessages, setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { PageTransition } from '@/components/layout/PageTransition';
+import { ScrollProgressBar } from '@/components/ui/ScrollProgressBar';
 import { loadAllContent } from '@/lib/content-server';
 import { generateBaseMetadata, viewport as baseViewport } from '@/lib/metadata';
 import { locales, isValidLocale } from '@/lib/i18n';
@@ -60,6 +61,8 @@ export default async function LocaleLayout({
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
+      <ScrollProgressBar />
+
       {/* Header - persists across page transitions */}
       <Header siteConfig={siteConfig} />
 

@@ -31,11 +31,11 @@ export const motionTokens = {
     overlay: 1.0,
   },
 
-  // Eases (matching CSS custom properties)
+  // Eases (standard GPU-optimized GSAP eases)
   ease: {
-    outExpo: 'ease-out-expo',
-    inOutQuart: 'ease-in-out-quart',
-    soft: 'ease-soft',
+    outExpo: 'expo.out',
+    inOutQuart: 'power3.inOut',
+    soft: 'power2.out',
     // Fallback standard eases
     outExpoFallback: 'power4.out',
     inOutQuartFallback: 'power3.inOut',
