@@ -8,6 +8,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { gsap } from 'gsap';
 import { useLenis } from '@/lib/lenis';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { SoundToggle } from '@/components/ui/SoundToggle';
 import type { SiteConfig } from '@/lib/schema';
 
 interface NavItem {
@@ -147,8 +148,31 @@ export function Header({ siteConfig }: HeaderProps) {
             })}
           </nav>
 
-          {/* Right side: Theme toggle + Locale + Mobile menu button */}
-          <div className="flex items-center gap-3 relative z-10">
+          {/* Right side: Resume pill + Sound toggle + Theme toggle + Locale + Mobile menu button */}
+          <div className="flex items-center gap-2.5 lg:gap-3 relative z-10">
+            <Link
+              href={getLocalizedHref('/resume')}
+              data-cursor="link"
+              data-cursor-label="RESUME"
+              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-mono text-xs uppercase tracking-wider transition-all duration-300 hover:scale-105"
+              style={{
+                backgroundColor: isActiveRoute('/resume') ? 'var(--accent)' : 'rgba(255, 90, 54, 0.14)',
+                border: '1px solid rgba(255, 90, 54, 0.48)',
+                color: isActiveRoute('/resume') ? '#FFFFFF' : 'var(--accent)',
+              }}
+            >
+              <span>{t('navigation.resume')}</span>
+              <span>↗</span>
+            </Link>
+
+            <SoundToggle
+              style={{
+                color: navTextColor,
+                backgroundColor: pillBg,
+                border: `1px solid ${pillBorder}`,
+              }}
+            />
+
             <ThemeToggle
               style={{
                 color: navTextColor,
@@ -350,6 +374,15 @@ function MobileMenu({
               </Link>
             );
           })}
+          <Link
+            href={getLocalizedHref('/resume')}
+            className="mobile-menu-link block mb-6 font-display text-3xl font-medium leading-[1.05] text-[var(--accent)]"
+            onClick={onClose}
+            data-cursor="link"
+            data-cursor-label="RESUME"
+          >
+            {t('navigation.resume')} ↗
+          </Link>
         </nav>
 
         <div className="border-t border-white/15 pt-6">

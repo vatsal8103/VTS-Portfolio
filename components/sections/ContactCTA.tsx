@@ -94,7 +94,7 @@ export function ContactCTA({ siteConfig }: ContactCTAProps) {
         borderColor: 'rgba(255, 108, 64, 0.2)',
       }}
     >
-      {/* Architectural dot grid */}
+      {/* Architectural dot grid + rotating orbital emblem */}
       <div
         className="absolute inset-0 opacity-[0.07] pointer-events-none"
         style={{
@@ -103,6 +103,15 @@ export function ContactCTA({ siteConfig }: ContactCTAProps) {
         }}
         aria-hidden="true"
       />
+      <div
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(92vw,720px)] h-[min(92vw,720px)] opacity-25"
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 600 600" className="w-full h-full animate-spin-slow">
+          <circle cx="300" cy="300" r="280" fill="none" stroke="#FF5A36" strokeWidth="1" strokeDasharray="8 14" />
+          <circle cx="300" cy="300" r="210" fill="none" stroke="rgba(255,142,83,0.45)" strokeWidth="1" />
+        </svg>
+      </div>
 
       <div className="container-portfolio relative z-10">
         <div ref={contentRef} className="max-w-3xl mx-auto text-center">
@@ -147,6 +156,16 @@ export function ContactCTA({ siteConfig }: ContactCTAProps) {
                 <polyline points="22,6 12,13 2,6" />
               </svg>
             </a>
+            <Link
+              href="/resume"
+              data-cursor="link"
+              data-cursor-label="RESUME"
+              className="inline-flex items-center justify-center px-7 py-4 rounded-full font-mono text-sm uppercase tracking-wider border transition-colors duration-300 hover:border-[var(--accent)] hover:text-[var(--accent)] w-full sm:w-auto"
+              style={{ color: '#FAF5EE', borderColor: 'rgba(255, 90, 54, 0.4)', backgroundColor: 'rgba(255, 90, 54, 0.1)' }}
+            >
+              <span>Resume</span>
+              <span className="ml-2">↗</span>
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left max-w-2xl mx-auto">

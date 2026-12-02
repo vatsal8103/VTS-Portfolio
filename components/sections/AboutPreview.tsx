@@ -65,16 +65,16 @@ export function AboutPreview({ siteConfig }: AboutPreviewProps) {
 
       const wordEls = bioContainerRef.current?.querySelectorAll('.about-word');
       if (wordEls && wordEls.length > 0) {
-        gsap.set(wordEls, { opacity: 0.22 });
+        gsap.set(wordEls, { opacity: 0.35 });
         gsap.to(wordEls, {
           opacity: 1,
           stagger: 0.04,
           ease: 'none',
           scrollTrigger: {
             trigger: bioContainerRef.current,
-            start: 'top 84%',
-            end: 'bottom 45%',
-            scrub: 0.5,
+            start: 'top 95%',
+            end: 'bottom 86%',
+            scrub: 0.4,
           },
         });
       }
@@ -143,8 +143,8 @@ export function AboutPreview({ siteConfig }: AboutPreviewProps) {
     <section
       ref={sectionRef}
       id="about"
-      className="py-24 lg:py-32 border-t section-warm-glow"
-      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
+      className="py-24 lg:py-32 border-t section-warm-glow bg-translucent"
+      style={{ borderColor: 'var(--line)' }}
       aria-labelledby="about-heading"
     >
       <div className="container-portfolio w-full">
@@ -250,6 +250,17 @@ export function AboutPreview({ siteConfig }: AboutPreviewProps) {
                 data-cursor="link"
               >
                 Explore Services ↗
+              </Link>
+
+              <Link
+                href="/resume"
+                className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider px-4 py-2 rounded-full surface-tinted transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                style={{ color: 'var(--ink)' }}
+                data-cursor="link"
+                data-cursor-label="RESUME"
+              >
+                <span>Resume</span>
+                <span>↗</span>
               </Link>
             </div>
           </div>

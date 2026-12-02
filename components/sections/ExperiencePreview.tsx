@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import Image from 'next/image';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Link } from '@/lib/i18n';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTranslations } from 'next-intl';
 import type { Experience, Client, SiteConfig } from '@/lib/schema';
@@ -44,12 +45,13 @@ function ExperienceRow({ experience, index }: ExperienceRowProps) {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         rowRef.current,
-        { y: 50, scale: 0.96, opacity: 0 },
+        { y: 56, scale: 0.95, rotateX: 10, opacity: 0 },
         {
           y: 0,
           scale: 1,
+          rotateX: 0,
           opacity: 1,
-          duration: 0.85,
+          duration: 0.9,
           delay: index * 0.08,
           ease: 'expo.out',
           scrollTrigger: {
@@ -65,11 +67,28 @@ function ExperienceRow({ experience, index }: ExperienceRowProps) {
     return () => ctx.revert();
   }, [index, reducedMotion]);
 
+  const handleRowPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = rowRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
   return (
     <div
       ref={rowRef}
-      className="group p-6 sm:p-8 rounded-[20px] surface-tinted relative transition-all duration-300 ease-out hover:translate-x-2 hover:border-[var(--accent)]"
+      onPointerMove={handleRowPointerMove}
+      className="group p-6 sm:p-8 rounded-[20px] surface-tinted relative overflow-hidden transition-all duration-300 ease-out hover:translate-x-2 hover:border-[var(--accent)]"
     >
+      <div
+        className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+        style={{
+          background:
+            'radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 90, 54, 0.14), transparent 70%)',
+        }}
+        aria-hidden="true"
+      />
       <div className="flex flex-col md:flex-row md:items-center gap-5">
         <div
           className="flex-shrink-0 w-[60px] h-[60px] rounded-[14px] flex items-center justify-center overflow-hidden transition-transform duration-500 ease-out group-hover:-rotate-6"
@@ -179,25 +198,38 @@ export function ExperiencePreview({ experience }: ExperiencePreviewProps) {
     <section
       id="experience"
       ref={sectionRef}
-      className="py-24 lg:py-32 border-t section-warm-glow"
-      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
+      className="py-24 lg:py-32 border-t section-warm-glow bg-translucent"
+      style={{ borderColor: 'var(--line)' }}
       aria-labelledby="experience-heading"
     >
       <div className="container-portfolio w-full">
-        <div ref={headingRef} className="mb-10 lg:mb-14">
-          <span className="font-mono text-xs uppercase tracking-widest mb-3 block" style={{ color: 'var(--accent)' }}>
-            Career
-          </span>
-          <h2
-            id="experience-heading"
-            className="text-h2 font-medium leading-[1.1]"
-            style={{ color: 'var(--ink)', fontFamily: 'var(--font-display)' }}
+        <div ref={headingRef} className="mb-10 lg:mb-14 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="font-mono text-xs uppercase tracking-widest mb-3 block" style={{ color: 'var(--accent)' }}>
+              Career
+            </span>
+            <h2
+              id="experience-heading"
+              className="text-h2 font-medium leading-[1.1]"
+              style={{ color: 'var(--ink)', fontFamily: 'var(--font-display)' }}
+            >
+              {t('about.experience') || 'Experience'}
+            </h2>
+          </div>
+
+          <Link
+            href="/resume"
+            data-cursor="link"
+            data-cursor-label="RESUME"
+            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider px-5 py-2.5 rounded-full surface-tinted transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            style={{ color: 'var(--ink)' }}
           >
-            {t('about.experience') || 'Experience'}
-          </h2>
+            <span>View Full Resume</span>
+            <span>↗</span>
+          </Link>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-6" style={{ perspective: '1000px' }}>
           {experience.map((exp, index) => (
             <ExperienceRow
               key={exp.id}

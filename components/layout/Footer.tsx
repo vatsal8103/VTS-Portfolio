@@ -124,6 +124,7 @@ export function Footer({ siteConfig, services }: FooterProps) {
     { name: t('navigation.services'), href: '/services' },
     { name: t('navigation.insights'), href: '/insights' },
     { name: t('navigation.about'), href: '/about' },
+    { name: t('navigation.resume'), href: '/resume' },
     { name: t('navigation.contact'), href: '/contact' },
   ];
 

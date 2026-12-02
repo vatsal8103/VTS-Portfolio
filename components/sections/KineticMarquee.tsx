@@ -30,18 +30,44 @@ export function KineticMarquee() {
     if (reducedMotion || !wrapRef.current) return;
 
     const ctx = gsap.context(() => {
+      const skew1 = track1Ref.current
+        ? gsap.quickTo(track1Ref.current, 'skewX', { duration: 0.35, ease: 'power3.out' })
+        : null;
+      const skew2 = track2Ref.current
+        ? gsap.quickTo(track2Ref.current, 'skewX', { duration: 0.35, ease: 'power3.out' })
+        : null;
+
+      ScrollTrigger.create({
+        trigger: wrapRef.current,
+        start: 'top bottom',
+        end: 'bottom top',
+        onUpdate: (self) => {
+          const vel = gsap.utils.clamp(-14, 14, self.getVelocity() / 160);
+          skew1?.(-vel);
+          skew2?.(vel);
+        },
+        onLeave: () => {
+          skew1?.(0);
+          skew2?.(0);
+        },
+        onLeaveBack: () => {
+          skew1?.(0);
+          skew2?.(0);
+        },
+      });
+
       if (track1Ref.current) {
         gsap.fromTo(
           track1Ref.current,
           { xPercent: 0 },
           {
-            xPercent: -25,
+            xPercent: -28,
             ease: 'none',
             scrollTrigger: {
               trigger: wrapRef.current,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: 0.7,
+              scrub: 0.65,
             },
           }
         );
@@ -50,15 +76,15 @@ export function KineticMarquee() {
       if (track2Ref.current) {
         gsap.fromTo(
           track2Ref.current,
-          { xPercent: -20 },
+          { xPercent: -24 },
           {
-            xPercent: 5,
+            xPercent: 8,
             ease: 'none',
             scrollTrigger: {
               trigger: wrapRef.current,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: 0.7,
+              scrub: 0.65,
             },
           }
         );

@@ -55,16 +55,37 @@ export function AboutDetails({ skills }: { skills: string[] }) {
           <h2 className="text-h3 font-medium mb-6" style={{ color: 'var(--ink)' }}>
             Academic Foundation
           </h2>
-          <div className="p-6 rounded-[20px] surface-tinted">
-            <span className="font-mono text-xs uppercase tracking-wider text-[var(--accent)] block mb-2">
-              Computer Science &amp; Engineering (AI)
-            </span>
-            <h3 className="text-lg font-medium mb-1" style={{ color: 'var(--ink)' }}>
-              SSIPMT, Raipur
-            </h3>
-            <p className="text-sm" style={{ color: 'var(--ink-2)' }}>
-              Affiliated with Chhattisgarh Swami Vivekanand Technical University (CSVTU)
-            </p>
+          <div className="space-y-4">
+            <div className="p-6 rounded-[20px] surface-tinted">
+              <div className="flex items-baseline justify-between gap-2 mb-2">
+                <span className="font-mono text-xs uppercase tracking-wider text-[var(--accent)]">
+                  B.Tech CSE (AI)
+                </span>
+                <span className="font-mono text-xs" style={{ color: 'var(--ink-2)' }}>
+                  2024 – 2028 • CPI: 8.0
+                </span>
+              </div>
+              <h3 className="text-lg font-medium mb-1" style={{ color: 'var(--ink)' }}>
+                SSIPMT, Raipur
+              </h3>
+              <p className="text-sm" style={{ color: 'var(--ink-2)' }}>
+                Shri Shankaracharya Institute of Professional Management and Technology (Affiliated with CSVTU)
+              </p>
+            </div>
+
+            <div className="p-5 rounded-[18px] surface-tinted">
+              <div className="flex items-baseline justify-between gap-2 mb-1">
+                <span className="font-mono text-xs uppercase tracking-wider text-[var(--accent)]">
+                  Higher Secondary (XII)
+                </span>
+                <span className="font-mono text-xs" style={{ color: 'var(--ink-2)' }}>
+                  2023 • 80%
+                </span>
+              </div>
+              <h3 className="text-base font-medium" style={{ color: 'var(--ink)' }}>
+                Holy Cross Sr. Sec. School
+              </h3>
+            </div>
           </div>
         </div>
 

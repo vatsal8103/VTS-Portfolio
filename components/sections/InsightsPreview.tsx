@@ -115,6 +115,34 @@ export function InsightsPreview({ articles }: InsightsPreviewProps) {
     setActiveIndex(index);
   }, []);
 
+  const handlePosterMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (reducedMotion || !posterWrapRef.current) return;
+      const rect = posterWrapRef.current.getBoundingClientRect();
+      const rx = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * -12;
+      const ry = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 14;
+      gsap.to(posterWrapRef.current, {
+        rotationX: rx,
+        rotationY: ry,
+        duration: 0.4,
+        ease: 'power2.out',
+        overwrite: 'auto',
+      });
+    },
+    [reducedMotion]
+  );
+
+  const handlePosterLeave = useCallback(() => {
+    if (reducedMotion || !posterWrapRef.current) return;
+    gsap.to(posterWrapRef.current, {
+      rotationX: 0,
+      rotationY: 0,
+      duration: 0.7,
+      ease: 'elastic.out(1, 0.5)',
+      overwrite: 'auto',
+    });
+  }, [reducedMotion]);
+
   useIsomorphicLayoutEffect(() => {
     if (reducedMotion || !sectionRef.current) return;
 
@@ -191,8 +219,8 @@ export function InsightsPreview({ articles }: InsightsPreviewProps) {
     <section
       ref={sectionRef}
       id="insights"
-      className="py-24 lg:py-32 border-t section-warm-glow"
-      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
+      className="py-24 lg:py-32 border-t section-warm-glow bg-translucent"
+      style={{ borderColor: 'var(--line)' }}
       aria-labelledby="insights-heading"
     >
       <div className="container-portfolio w-full">
@@ -206,8 +234,14 @@ export function InsightsPreview({ articles }: InsightsPreviewProps) {
         </div>
 
         <div className="grid lg:grid-cols-[40%_1fr] gap-12 lg:gap-16">
-          <div className="hidden lg:block">
-            <div ref={posterWrapRef} className="sticky top-[18vh] w-full">
+          <div className="hidden lg:block" style={{ perspective: '1200px' }}>
+            <div
+              ref={posterWrapRef}
+              onPointerMove={handlePosterMove}
+              onPointerLeave={handlePosterLeave}
+              className="sticky top-[18vh] w-full"
+              style={{ transformStyle: 'preserve-3d' }}
+            >
               <div
                 className="relative aspect-[4/5] w-full rounded-[20px] overflow-hidden border"
                 style={{
@@ -215,6 +249,9 @@ export function InsightsPreview({ articles }: InsightsPreviewProps) {
                   boxShadow: '0 24px 60px -18px rgba(255, 90, 54, 0.22)',
                 }}
               >
+                <div className="absolute top-4 left-4 z-20 pointer-events-none px-3 py-1 rounded-full font-mono text-[11px] uppercase tracking-widest bg-black/55 border border-[rgba(255,90,54,0.45)] text-[#FAF5EE]">
+                  {String(activeIndex + 1).padStart(2, '0')} / {String(stackArticles.length).padStart(2, '0')}
+                </div>
                 {stackArticles.map((article, index) => {
                   const rotation = getArticleRotation(article.slug);
                   const isActive = index === activeIndex;

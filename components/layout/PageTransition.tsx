@@ -1,159 +1,142 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLenis } from '@/lib/lenis';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface PageTransitionProps {
   children: React.ReactNode;
 }
 
+const ROUTE_LABELS: Record<string, string> = {
+  home: 'HOME',
+  work: 'WORK ORBIT',
+  services: 'SERVICES',
+  insights: 'INSIGHTS',
+  about: 'ABOUT',
+  resume: 'RESUME',
+  contact: 'CONTACT',
+  privacy: 'PRIVACY',
+  cookies: 'COOKIES',
+  terms: 'TERMS',
+};
+
+function getPageLabel(path: string): string {
+  const segments = path.split('/').filter(Boolean);
+  const page = segments[1] || 'home';
+  return ROUTE_LABELS[page] || page.toUpperCase();
+}
+
 export function PageTransition({ children }: PageTransitionProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { scrollTo } = useLenis();
   const reducedMotion = useReducedMotion();
 
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [transitionLabel, setTransitionLabel] = useState('');
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const labelRef = useRef<HTMLDivElement>(null);
+  const [label, setLabel] = useState('');
+  const prevPathRef = useRef<string | null>(null);
+  const curtainRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
-  const getPageLabel = (path: string): string => {
-    const segments = path.split('/').filter(Boolean);
-    const page = segments[1] || 'home';
-    const labels: Record<string, string> = {
-      home: 'HOME',
-      work: 'WORK',
-      insights: 'INSIGHTS',
-      about: 'ABOUT',
-      contact: 'CONTACT',
-    };
-    return labels[page] || page.toUpperCase();
-  };
+  // Scroll reset + guaranteed non-blocking reveal whenever a new Next.js route mounts
+  useIsomorphicLayoutEffect(() => {
+    const isInitialMount = prevPathRef.current === null;
+    const hasChanged = prevPathRef.current !== pathname;
+    prevPathRef.current = pathname;
 
-  const startTransition = useCallback(
-    (href: string) => {
-      setIsTransitioning(true);
-      const nextLabel = getPageLabel(href);
-      setTransitionLabel(nextLabel);
+    if (isInitialMount || !hasChanged) return;
 
-      const overlay = overlayRef.current;
-      const label = labelRef.current;
+    // 1. Immediately reset scroll to top across both Lenis and native window
+    scrollTo(0, { immediate: true });
+    if (typeof window !== 'undefined') {
+      window.scrollTo(0, 0);
+    }
 
-      if (!overlay || !label || reducedMotion) {
-        router.push(href);
-        scrollTo(0, { immediate: true });
-        setIsTransitioning(false);
-        return;
+    // 2. Recalculate ScrollTriggers once the incoming route DOM has settled
+    const refreshTimer = setTimeout(() => {
+      ScrollTrigger.refresh(true);
+    }, 140);
+
+    if (reducedMotion) {
+      return () => clearTimeout(refreshTimer);
+    }
+
+    setLabel(getPageLabel(pathname));
+
+    const ctx = gsap.context(() => {
+      const curtain = curtainRef.current;
+      const content = contentRef.current;
+
+      if (curtain) {
+        gsap.killTweensOf(curtain);
+        gsap.set(curtain, {
+          autoAlpha: 1,
+          clipPath: 'inset(0% 0% 0% 0%)',
+        });
+        gsap.to(curtain, {
+          clipPath: 'inset(0% 0% 100% 0%)',
+          duration: 0.62,
+          delay: 0.05,
+          ease: 'power3.inOut',
+          onComplete: () => {
+            gsap.set(curtain, { autoAlpha: 0, clearProps: 'clipPath' });
+          },
+        });
       }
 
-      gsap.set(overlay, { yPercent: 100, opacity: 1 });
-      gsap.set(label, { yPercent: 60, opacity: 0 });
-
-      const tl = gsap.timeline();
-
-      tl.to(overlay, {
-        yPercent: 0,
-        duration: 0.38,
-        ease: 'power3.inOut',
-      })
-        .to(
-          label,
+      if (content) {
+        gsap.killTweensOf(content);
+        gsap.fromTo(
+          content,
+          { y: 20, opacity: 0.6 },
           {
-            yPercent: 0,
+            y: 0,
             opacity: 1,
-            duration: 0.22,
-            ease: 'power2.out',
-          },
-          '-=0.15'
-        )
-        .add(() => {
-          // Navigate immediately while curtain covers screen
-          router.push(href);
-          scrollTo(0, { immediate: true });
-        })
-        .to(label, {
-          yPercent: -60,
-          opacity: 0,
-          duration: 0.2,
-          delay: 0.12,
-          ease: 'power2.in',
-        })
-        .to(
-          overlay,
-          {
-            yPercent: -100,
-            duration: 0.45,
-            ease: 'power3.inOut',
-            onComplete: () => {
-              setIsTransitioning(false);
-            },
-          },
-          '-=0.1'
+            duration: 0.55,
+            ease: 'expo.out',
+            clearProps: 'transform,opacity',
+          }
         );
-    },
-    [router, scrollTo, reducedMotion]
-  );
-
-  useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const link = target.closest('a[href]') as HTMLAnchorElement | null;
-      if (!link) return;
-
-      if (link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-
-      const href = link.getAttribute('href');
-      if (!href) return;
-
-      if (
-        href.startsWith('http') ||
-        href.startsWith('mailto:') ||
-        href.startsWith('tel:') ||
-        href.startsWith('#') ||
-        href === pathname
-      ) {
-        return;
       }
+    });
 
-      if (isTransitioning) return;
-
-      e.preventDefault();
-      startTransition(href);
+    return () => {
+      clearTimeout(refreshTimer);
+      ctx.revert();
     };
-
-    document.addEventListener('click', handleClick, true);
-    return () => document.removeEventListener('click', handleClick, true);
-  }, [pathname, isTransitioning, startTransition]);
+  }, [pathname, reducedMotion, scrollTo]);
 
   return (
     <>
+      {/* Non-blocking celebratory arrival curtain — auto-hides to visibility:hidden */}
       <div
-        ref={overlayRef}
-        className="fixed inset-0 z-[9998] flex items-center justify-center pointer-events-none"
+        ref={curtainRef}
+        className="fixed inset-0 z-[9998] flex items-center justify-center pointer-events-none no-print"
         style={{
-          backgroundColor: '#0D0D0C',
-          transform: 'translateY(100%)',
+          backgroundColor: '#120906',
+          backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(255, 90, 54, 0.22), transparent 65%)',
           opacity: 0,
+          visibility: 'hidden',
         }}
         aria-hidden="true"
       >
         <div
-          ref={labelRef}
-          className="font-mono text-sm uppercase tracking-[0.25em] text-center px-4"
-          style={{
-            color: 'var(--accent)',
-            opacity: 0,
-          }}
+          className="font-mono text-xs sm:text-sm uppercase tracking-[0.28em] text-center px-4"
+          style={{ color: 'var(--accent)' }}
         >
-          {transitionLabel}
+          {label}
         </div>
       </div>
 
-      {children}
+      <div ref={contentRef}>{children}</div>
     </>
   );
 }

@@ -100,6 +100,10 @@
   border: 1px solid var(--line);
 }
 
+.bg-translucent {
+  background-color: color-mix(in srgb, var(--bg) 76%, transparent);
+}
+
 .section-warm-glow {
   background-image: radial-gradient(ellipse 70% 45% at 80% 20%, rgba(255, 90, 54, 0.11), transparent 68%);
 }
@@ -283,5 +287,70 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .theme-transition-overlay {
     transition: none !important;
+  }
+}
+
+/* Equalizer animation for audio synth toggle */
+@keyframes vts-eq {
+  0% { height: 4px; }
+  100% { height: 12px; }
+}
+
+/* Light-mode adjustment so WebGL ember shader glows softly in dark mode */
+:root:not([data-theme="dark"]) .dark-only-shader {
+  opacity: 0.08 !important;
+  mix-blend-mode: multiply !important;
+}
+
+/* Resume standalone clean 1-page A4 print stylesheet */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 9mm 12mm;
+  }
+  [role="banner"],
+  [role="contentinfo"],
+  [role="dialog"],
+  .scroll-progress-bar,
+  .dark-only-shader,
+  .no-print {
+    display: none !important;
+  }
+  body,
+  #main,
+  .resume-page-wrap,
+  .resume-sheet {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    border-color: #E5E7EB !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+  }
+  .resume-sheet {
+    border: none !important;
+  }
+  .resume-page-wrap .container-portfolio {
+    max-width: 100% !important;
+    padding-inline: 0 !important;
+  }
+  .resume-sheet > * + * {
+    margin-top: 14px !important;
+  }
+  .resume-projects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .resume-sheet * {
+    color: #111111 !important;
+  }
+  .resume-sheet .resume-accent {
+    color: #D9401E !important;
+  }
+  .resume-sheet .resume-chip {
+    background: #FFF3EE !important;
+    border-color: #F4B9A9 !important;
+    color: #111111 !important;
   }
 }

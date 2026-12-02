@@ -10,6 +10,7 @@ export function CustomCursor() {
   const reducedMotion = useReducedMotion();
   const [enabled, setEnabled] = useState(false);
   const [mode, setMode] = useState<CursorMode>('default');
+  const [cursorLabel, setCursorLabel] = useState<string>('');
   const [isPressed, setIsPressed] = useState(false);
   const [hasMoved, setHasMoved] = useState(false);
   const [isHiddenOnInput, setIsHiddenOnInput] = useState(false);
@@ -17,6 +18,7 @@ export function CustomCursor() {
   const arrowRef = useRef<HTMLDivElement>(null);
   const badgeRef = useRef<HTMLDivElement>(null);
   const lastModeRef = useRef<CursorMode>('default');
+  const lastLabelRef = useRef<string>('');
   const lastPosRef = useRef({ x: -100, y: -100 });
 
   // Detect fine pointer capability
@@ -69,9 +71,11 @@ export function CustomCursor() {
     const badgeX = gsap.quickTo(badgeEl, 'x', { duration: 0.24, ease: 'power3.out' });
     const badgeY = gsap.quickTo(badgeEl, 'y', { duration: 0.24, ease: 'power3.out' });
 
-    const resolveCursorMode = (target: EventTarget | null): { mode: CursorMode; isInput: boolean } => {
+    const resolveCursorMode = (
+      target: EventTarget | null
+    ): { mode: CursorMode; isInput: boolean; label: string } => {
       if (!(target instanceof HTMLElement)) {
-        return { mode: 'default', isInput: false };
+        return { mode: 'default', isInput: false, label: '' };
       }
 
       if (
@@ -80,19 +84,20 @@ export function CustomCursor() {
         target.tagName === 'SELECT' ||
         target.isContentEditable
       ) {
-        return { mode: 'default', isInput: true };
+        return { mode: 'default', isInput: true, label: '' };
       }
 
+      const labelled = target.closest('[data-cursor-label]')?.getAttribute('data-cursor-label') || '';
       const customAttr = target.closest('[data-cursor]')?.getAttribute('data-cursor') as CursorMode | null;
       if (customAttr && ['view', 'drag', 'code', 'link', 'default'].includes(customAttr)) {
-        return { mode: customAttr, isInput: false };
+        return { mode: customAttr, isInput: false, label: labelled };
       }
 
       if (target.closest('a, button, [role="button"]')) {
-        return { mode: 'link', isInput: false };
+        return { mode: 'link', isInput: false, label: labelled };
       }
 
-      return { mode: 'default', isInput: false };
+      return { mode: 'default', isInput: false, label: labelled };
     };
 
     const handlePointerMove = (e: PointerEvent) => {
@@ -104,12 +109,16 @@ export function CustomCursor() {
       badgeX(e.clientX);
       badgeY(e.clientY);
 
-      const { mode: nextMode, isInput } = resolveCursorMode(e.target);
+      const { mode: nextMode, isInput, label } = resolveCursorMode(e.target);
       setIsHiddenOnInput(isInput);
 
       if (nextMode !== lastModeRef.current) {
         lastModeRef.current = nextMode;
         setMode(nextMode);
+      }
+      if (label !== lastLabelRef.current) {
+        lastLabelRef.current = label;
+        setCursorLabel(label);
       }
     };
 
@@ -195,27 +204,43 @@ export function CustomCursor() {
         >
           {mode === 'default' && (
             <div
-              className="w-9 h-9 rounded-full border flex items-center justify-center"
+              className="w-10 h-10 rounded-full border border-dashed flex items-center justify-center animate-spin-slow"
               style={{
-                borderColor: 'rgba(255, 90, 54, 0.55)',
-                backgroundColor: 'rgba(255, 90, 54, 0.06)',
+                borderColor: 'rgba(255, 90, 54, 0.58)',
+                backgroundColor: 'rgba(255, 90, 54, 0.05)',
               }}
-            />
+            >
+              <span className="w-1 h-1 rounded-full bg-[var(--accent)] opacity-75" />
+            </div>
           )}
 
           {mode === 'link' && (
-            <div
-              className="w-11 h-11 rounded-full flex items-center justify-center shadow-xl"
-              style={{
-                backgroundColor: 'rgba(9, 9, 10, 0.9)',
-                border: '1.5px solid #FF5A36',
-                color: '#FF5A36',
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="7" y1="17" x2="17" y2="7" />
-                <polyline points="7 7 17 7 17 17" />
-              </svg>
+            <div className="flex items-center gap-2">
+              <div
+                className="w-11 h-11 rounded-full flex items-center justify-center shadow-xl"
+                style={{
+                  backgroundColor: 'rgba(11, 6, 5, 0.92)',
+                  border: '1.5px solid #FF5A36',
+                  color: '#FF5A36',
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="7" y1="17" x2="17" y2="7" />
+                  <polyline points="7 7 17 7 17 17" />
+                </svg>
+              </div>
+              {cursorLabel && (
+                <span
+                  className="px-2.5 py-1 rounded-full font-mono text-[10px] font-semibold uppercase tracking-widest shadow-lg"
+                  style={{
+                    backgroundColor: 'rgba(11, 6, 5, 0.92)',
+                    border: '1px solid rgba(255, 90, 54, 0.45)',
+                    color: '#FAF5EE',
+                  }}
+                >
+                  {cursorLabel}
+                </span>
+              )}
             </div>
           )}
 
@@ -232,7 +257,7 @@ export function CustomCursor() {
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              <span>View</span>
+              <span>{cursorLabel || 'View'}</span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="7" y1="17" x2="17" y2="7" />
                 <polyline points="7 7 17 7 17 17" />
@@ -253,7 +278,7 @@ export function CustomCursor() {
                 <polyline points="16 18 22 12 16 6" />
                 <polyline points="8 6 2 12 8 18" />
               </svg>
-              <span>Explore</span>
+              <span>{cursorLabel || 'Explore'}</span>
             </div>
           )}
 
@@ -268,7 +293,7 @@ export function CustomCursor() {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 18 9 12 15 6" />
               </svg>
-              <span>Drag</span>
+              <span>{cursorLabel || 'Orbit'}</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="9 18 15 12 9 6" />
               </svg>

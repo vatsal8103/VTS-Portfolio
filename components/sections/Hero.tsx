@@ -157,6 +157,8 @@ export function Hero({ siteConfig }: HeroProps) {
   const metaRef = useRef<HTMLDivElement>(null);
   const topCornerRef = useRef<HTMLDivElement>(null);
   const magBtnRef = useRef<HTMLAnchorElement>(null);
+  const portalRingRef = useRef<HTMLDivElement>(null);
+  const pageCurlRef = useRef<HTMLDivElement>(null);
 
   const timezone = siteConfig?.timezone || 'Asia/Kolkata';
   const city = siteConfig?.location?.split(',')[0] || 'Raipur';
@@ -515,6 +517,45 @@ export function Hero({ siteConfig }: HeroProps) {
           }
         );
       }
+
+      // 4. Danilo-style Portal Aperture Expansion + Sagar-style 3D Page-Curl Peel on Hero exit
+      if (portalRingRef.current) {
+        gsap.fromTo(
+          portalRingRef.current,
+          { scale: 0.92, rotation: 0, opacity: 0.32 },
+          {
+            scale: 2.85,
+            rotation: 42,
+            opacity: 0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.7,
+            },
+          }
+        );
+      }
+
+      if (pageCurlRef.current) {
+        gsap.fromTo(
+          pageCurlRef.current,
+          { scale: 0.02, opacity: 0, rotate: 0 },
+          {
+            scale: 1,
+            opacity: 0.96,
+            rotate: -4,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: '35% top',
+              end: 'bottom top',
+              scrub: 0.65,
+            },
+          }
+        );
+      }
     }, heroRef);
 
     return () => ctx.revert();
@@ -550,9 +591,9 @@ export function Hero({ siteConfig }: HeroProps) {
       onPointerLeave={handleStageMouseLeave}
       className="relative w-full min-h-[100svh] flex flex-col justify-between overflow-hidden"
       style={{
-        backgroundColor: 'var(--bg)',
+        backgroundColor: 'transparent',
         backgroundImage:
-          'radial-gradient(ellipse 65% 60% at 76% 46%, rgba(255, 90, 54, 0.22) 0%, rgba(168, 42, 14, 0.1) 42%, transparent 74%)',
+          'radial-gradient(ellipse 68% 62% at 76% 46%, rgba(255, 90, 54, 0.24) 0%, rgba(168, 42, 14, 0.12) 42%, transparent 74%)',
       }}
       aria-label="Hero Showcase"
     >
@@ -560,6 +601,20 @@ export function Hero({ siteConfig }: HeroProps) {
       <canvas
         ref={canvasRef}
         className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+        aria-hidden="true"
+      />
+
+      {/* CodeofSagar-inspired 3D Corner Page-Curl Transition Sheet on Scroll Exit */}
+      <div
+        ref={pageCurlRef}
+        className="pointer-events-none fixed sm:absolute bottom-0 right-0 z-[22] w-[420px] h-[420px] lg:w-[580px] lg:h-[580px] origin-bottom-right opacity-0"
+        style={{
+          background:
+            'linear-gradient(135deg, transparent 48%, rgba(255, 90, 54, 0.22) 50%, #26140E 52%, #130907 78%, #0B0605 100%)',
+          boxShadow: '-18px -18px 48px rgba(0, 0, 0, 0.55)',
+          borderTopLeftRadius: '100% 35%',
+          willChange: 'transform, opacity',
+        }}
         aria-hidden="true"
       />
 
@@ -672,11 +727,24 @@ export function Hero({ siteConfig }: HeroProps) {
           </div>
 
           {/* Right: Feathered Seamless Studio Portrait + Rotating Orbital Rings */}
-          <div className="lg:col-span-5 relative flex items-center justify-center lg:justify-end" data-cursor="code">
+          <div className="lg:col-span-5 relative flex items-center justify-center lg:justify-end" data-cursor="code" data-cursor-label="STUDIO">
             <div
               ref={portraitScrollRef}
               className="relative w-full max-w-[440px] lg:max-w-[490px] aspect-[5/6] min-h-[340px] sm:min-h-[420px] flex items-center justify-center"
             >
+              {/* Danilo-inspired Scroll Portal Iris Ring */}
+              <div
+                ref={portalRingRef}
+                className="absolute inset-2 rounded-full pointer-events-none"
+                style={{
+                  border: '1.5px solid rgba(255, 90, 54, 0.42)',
+                  boxShadow:
+                    'inset 0 0 60px rgba(255, 90, 54, 0.2), 0 0 80px rgba(255, 90, 54, 0.16)',
+                  willChange: 'transform, opacity',
+                }}
+                aria-hidden="true"
+              />
+
               {/* Studio Orange Glow Aura */}
               <div
                 ref={auraRef}
@@ -762,6 +830,7 @@ export function Hero({ siteConfig }: HeroProps) {
               <Link
                 href="/work"
                 data-cursor="view"
+                data-cursor-label="ORBIT"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-mono text-xs uppercase tracking-wider transition-all duration-300 hover:scale-105"
                 style={{
                   backgroundColor: 'var(--accent)',
@@ -769,6 +838,16 @@ export function Hero({ siteConfig }: HeroProps) {
                 }}
               >
                 <span>Explore Work</span>
+                <span>↗</span>
+              </Link>
+              <Link
+                href="/resume"
+                data-cursor="link"
+                data-cursor-label="RESUME"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-mono text-xs uppercase tracking-wider surface-tinted transition-all duration-300 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                style={{ color: 'var(--ink)' }}
+              >
+                <span>Resume</span>
                 <span>↗</span>
               </Link>
               <Link
