@@ -16,6 +16,14 @@ const FRAGMENT_SHADER = `
   uniform float u_time;
   uniform vec2 u_mouse;
   uniform float u_scroll;
+  uniform float u_twist;
+  uniform float u_pulse;
+
+  vec3 hueShift(vec3 col, float hueRad) {
+    const vec3 k = vec3(0.57735, 0.57735, 0.57735);
+    float cosAngle = cos(hueRad);
+    return vec3(col * cosAngle + cross(k, col) * sin(hueRad) + k * dot(k, col) * (1.0 - cosAngle));
+  }
 
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -51,28 +59,33 @@ const FRAGMENT_SHADER = `
 
     vec2 mouse = vec2((u_mouse.x - 0.5) * aspect, (1.0 - u_mouse.y) - 0.5);
     float distMouse = length(p - mouse);
-    float mouseGlow = smoothstep(0.62, 0.0, distMouse);
+    float mouseGlow = smoothstep(0.68, 0.0, distMouse);
+
+    // Chromatic angular swirl around pointer during active interaction & fast scroll
+    float ang = atan(p.y - mouse.y, p.x - mouse.x);
+    float vortex = sin(ang * 3.0 + u_time * 1.4 - distMouse * 6.0) * u_pulse * smoothstep(0.95, 0.0, distMouse);
 
     float t = u_time * 0.14;
     vec2 warp = vec2(
-      fbm(p * 1.9 + vec2(t, u_scroll * 0.6)),
-      fbm(p * 1.9 + vec2(-t * 0.8, u_scroll * 0.4 + 3.1))
+      fbm(p * 1.9 + vec2(t + u_twist * 0.25, u_scroll * 1.25)),
+      fbm(p * 1.9 + vec2(-t * 0.8, u_scroll * 0.85 + 3.1))
     );
 
-    float flow = fbm(p * 2.1 + warp * 1.35 + mouse * 0.18);
-    float ribbon = smoothstep(0.38, 0.82, flow);
+    float flow = fbm(p * 2.1 + warp * 1.4 + mouse * 0.22 + vortex * 0.14);
+    float ribbon = smoothstep(0.36, 0.82, flow);
 
+    // Shift accent ember palette smoothly through crimson -> copper -> coral -> sunset gold on scroll & twist
+    float scrollAngle = sin(u_scroll * 6.2831) * 0.42 + u_twist * 0.55;
     vec3 deepEspresso = vec3(0.043, 0.024, 0.020);
-    vec3 warmUmber    = vec3(0.145, 0.055, 0.032);
-    vec3 burntOrange  = vec3(1.000, 0.353, 0.212);
-    vec3 emberGold    = vec3(1.000, 0.580, 0.300);
+    vec3 warmUmber    = hueShift(vec3(0.155, 0.055, 0.032), scrollAngle * 0.45);
+    vec3 burntOrange  = hueShift(vec3(1.000, 0.353, 0.212), scrollAngle);
+    vec3 emberGold    = hueShift(vec3(1.000, 0.580, 0.300), -scrollAngle * 0.7);
 
-    vec3 col = mix(deepEspresso, warmUmber, ribbon * 0.72);
-    col = mix(col, burntOrange, pow(ribbon, 2.7) * 0.24 + mouseGlow * 0.14);
-    col += emberGold * smoothstep(0.68, 0.96, flow) * 0.10;
+    vec3 col = mix(deepEspresso, warmUmber, ribbon * 0.76);
+    col = mix(col, burntOrange, pow(ribbon, 2.5) * 0.28 + mouseGlow * (0.16 + u_pulse * 0.16));
+    col += emberGold * smoothstep(0.65, 0.96, flow + vortex * 0.15) * (0.12 + u_pulse * 0.10);
 
-    // Gentle edge vignette
-    float vig = smoothstep(1.35, 0.28, length(p));
+    float vig = smoothstep(1.38, 0.26, length(p));
     col *= (0.72 + 0.28 * vig);
 
     gl_FragColor = vec4(col, 1.0);
@@ -137,9 +150,14 @@ export function WebGLAtmosphere() {
     const timeLoc = gl.getUniformLocation(program, 'u_time');
     const mouseLoc = gl.getUniformLocation(program, 'u_mouse');
     const scrollLoc = gl.getUniformLocation(program, 'u_scroll');
+    const twistLoc = gl.getUniformLocation(program, 'u_twist');
+    const pulseLoc = gl.getUniformLocation(program, 'u_pulse');
 
     let rafId = 0;
     const pointer = { tx: 0.72, ty: 0.42, cx: 0.72, cy: 0.42 };
+    let pulseEnergy = 0;
+    let lastY = window.scrollY;
+    let smoothTwist = 0;
 
     const handleResize = () => {
       const scale = Math.min(window.devicePixelRatio || 1, 1.25) * 0.65;
@@ -149,21 +167,34 @@ export function WebGLAtmosphere() {
     };
 
     const handlePointer = (e: PointerEvent) => {
-      pointer.tx = e.clientX / Math.max(window.innerWidth, 1);
-      pointer.ty = e.clientY / Math.max(window.innerHeight, 1);
+      const nx = e.clientX / Math.max(window.innerWidth, 1);
+      const ny = e.clientY / Math.max(window.innerHeight, 1);
+      const speed = Math.hypot(nx - pointer.tx, ny - pointer.ty);
+      pointer.tx = nx;
+      pointer.ty = ny;
+      pulseEnergy = Math.min(1, pulseEnergy + speed * 4.5);
+    };
+
+    const handleInteract = () => {
+      pulseEnergy = 1;
     };
 
     handleResize();
     window.addEventListener('resize', handleResize, { passive: true });
     window.addEventListener('pointermove', handlePointer, { passive: true });
+    window.addEventListener('pointerdown', handleInteract, { passive: true });
 
     const start = performance.now();
     const render = (now: number) => {
-      pointer.cx += (pointer.tx - pointer.cx) * 0.06;
-      pointer.cy += (pointer.ty - pointer.cy) * 0.06;
+      pointer.cx += (pointer.tx - pointer.cx) * 0.08;
+      pointer.cy += (pointer.ty - pointer.cy) * 0.08;
 
       const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const scrollRatio = window.scrollY / docH;
+      const dy = (window.scrollY - lastY) * 0.03;
+      lastY = window.scrollY;
+      smoothTwist += (Math.max(-1, Math.min(1, dy)) - smoothTwist) * 0.12;
+      pulseEnergy *= 0.94;
 
       gl.useProgram(program);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -174,6 +205,8 @@ export function WebGLAtmosphere() {
       gl.uniform1f(timeLoc, (now - start) * 0.001);
       gl.uniform2f(mouseLoc, pointer.cx, pointer.cy);
       gl.uniform1f(scrollLoc, scrollRatio);
+      gl.uniform1f(twistLoc, smoothTwist);
+      gl.uniform1f(pulseLoc, pulseEnergy);
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       rafId = requestAnimationFrame(render);
@@ -185,6 +218,7 @@ export function WebGLAtmosphere() {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('pointermove', handlePointer);
+      window.removeEventListener('pointerdown', handleInteract);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
       gl.deleteShader(vs);

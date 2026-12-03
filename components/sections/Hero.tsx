@@ -564,9 +564,10 @@ export function Hero({ siteConfig }: HeroProps) {
   const handleLetterHover = (e: React.MouseEvent<HTMLSpanElement>) => {
     if (reducedMotion) return;
     gsap.to(e.currentTarget, {
-      y: -12,
-      scale: 1.1,
-      duration: 0.3,
+      y: -14,
+      scale: 1.12,
+      filter: 'hue-rotate(34deg) saturate(1.35) brightness(1.12)',
+      duration: 0.26,
       ease: 'power2.out',
       overwrite: 'auto',
     });
@@ -577,6 +578,7 @@ export function Hero({ siteConfig }: HeroProps) {
     gsap.to(e.currentTarget, {
       y: 0,
       scale: 1,
+      filter: 'hue-rotate(0deg) saturate(1) brightness(1)',
       duration: 0.65,
       ease: 'elastic.out(1, 0.45)',
       overwrite: 'auto',
@@ -703,12 +705,12 @@ export function Hero({ siteConfig }: HeroProps) {
                     onMouseLeave={handleLetterLeave}
                     className="hero-char inline-block cursor-default"
                     style={{
-                      backgroundImage: 'radial-gradient(circle, #FF5A36 45%, transparent 50%)',
+                      backgroundImage: 'radial-gradient(circle, var(--accent) 45%, transparent 50%)',
                       backgroundSize: '7px 7px',
                       WebkitBackgroundClip: 'text',
                       backgroundClip: 'text',
                       color: 'transparent',
-                      filter: 'drop-shadow(0 0 18px rgba(255, 90, 54, 0.22))',
+                      filter: 'drop-shadow(0 0 18px rgba(var(--accent-rgb, 255, 90, 54), 0.28)) hue-rotate(var(--color-twist, 0deg))',
                     }}
                   >
                     {char}

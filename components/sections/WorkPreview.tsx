@@ -418,7 +418,10 @@ export function WorkPreview({ projects }: WorkPreviewProps) {
           {/* Tilted Glowing Wireframe Orbital Equator Ring */}
           <div
             className="pointer-events-none absolute inset-0 flex items-center justify-center"
-            style={{ transform: 'rotateX(75deg) translateY(35px)' }}
+            style={{
+              transform: 'rotateX(75deg) translateY(35px)',
+              filter: 'hue-rotate(var(--color-twist, 0deg))',
+            }}
             aria-hidden="true"
           >
             <svg
@@ -518,9 +521,10 @@ export function WorkPreview({ projects }: WorkPreviewProps) {
                       </div>
                     )}
 
-                    {/* Burnt-Orange Flood Curtain on Hover */}
+                    {/* Burnt-Orange Chromatic Flood Curtain on Hover */}
                     <div
                       className="absolute inset-0 bg-[var(--accent)] translate-y-[102%] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 z-[1] pointer-events-none"
+                      style={{ filter: 'hue-rotate(var(--color-twist, 0deg))' }}
                       aria-hidden="true"
                     />
 

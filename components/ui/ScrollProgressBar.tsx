@@ -49,8 +49,9 @@ export function ScrollProgressBar() {
         className="h-full origin-left"
         style={{
           transform: 'scaleX(0)',
-          background: 'linear-gradient(90deg, #FF5A36 0%, #FF8E53 60%, #FFD09B 100%)',
-          boxShadow: '0 0 12px rgba(255, 90, 54, 0.65)',
+          background: 'linear-gradient(90deg, var(--accent) 0%, var(--accent-2, #FF8E53) 60%, #FFD09B 100%)',
+          boxShadow: '0 0 14px var(--accent)',
+          filter: 'hue-rotate(var(--color-twist, 0deg))',
         }}
       />
     </div>

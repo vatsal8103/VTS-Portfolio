@@ -74,8 +74,13 @@
   --line: rgba(235, 86, 46, 0.22);
   --accent: #FF5A36;
   --accent-2: #FF8754;
+  --accent-rgb: 255, 90, 54;
   --accent-soft: rgba(255, 90, 54, 0.14);
   --accent-ink: #FFFFFF;
+  --color-twist: 0deg;
+  --scroll-energy: 0;
+  --pointer-x: 50vw;
+  --pointer-y: 50vh;
 }
 
 /* Dark theme - Warm Espresso-Obsidian & Burnt Orange Studio Tint */
@@ -94,10 +99,38 @@
   --line: rgba(255, 108, 64, 0.2);
 }
 
-/* Warm tinted surface & subtle glow utilities */
+/* Warm tinted surface & scroll-reactive chromatic twist utilities */
 .surface-tinted {
-  background: linear-gradient(155deg, rgba(255, 90, 54, 0.08) 0%, var(--bg-2) 60%);
+  background: linear-gradient(155deg, rgba(var(--accent-rgb, 255, 90, 54), 0.1) 0%, var(--bg-2) 64%);
   border: 1px solid var(--line);
+  transition: border-color 0.35s ease, box-shadow 0.4s ease, filter 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.surface-tinted:hover {
+  filter: hue-rotate(calc(var(--color-twist, 0deg) * 0.6));
+  box-shadow:
+    0 12px 34px -14px rgba(var(--accent-rgb, 255, 90, 54), 0.34),
+    -3px 0 14px -6px rgba(255, 62, 108, 0.22),
+    3px 0 14px -6px rgba(255, 178, 82, 0.22);
+}
+
+.chromatic-scroll-veil {
+  background:
+    radial-gradient(560px circle at var(--pointer-x, 50vw) var(--pointer-y, 50vh), rgba(var(--accent-rgb, 255, 90, 54), calc(0.055 + var(--scroll-energy, 0) * 0.11)), transparent 72%);
+  filter: hue-rotate(var(--color-twist, 0deg));
+  transition: opacity 0.25s ease;
+}
+
+@keyframes vts-twitch {
+  0%   { filter: hue-rotate(0deg); }
+  35%  { filter: hue-rotate(24deg) saturate(1.22); }
+  70%  { filter: hue-rotate(-14deg) saturate(1.12); }
+  100% { filter: hue-rotate(0deg); }
+}
+
+[data-cursor="view"]:hover,
+[data-cursor="link"]:hover {
+  animation: vts-twitch 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .bg-translucent {
@@ -105,7 +138,7 @@
 }
 
 .section-warm-glow {
-  background-image: radial-gradient(ellipse 70% 45% at 80% 20%, rgba(255, 90, 54, 0.11), transparent 68%);
+  background-image: radial-gradient(ellipse 70% 45% at 80% 20%, rgba(var(--accent-rgb, 255, 90, 54), 0.13), transparent 68%);
 }
 
 /* Outlined display numerals for Work poster cards (tinted warm orange before hover) */

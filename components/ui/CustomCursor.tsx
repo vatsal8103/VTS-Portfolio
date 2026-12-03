@@ -100,16 +100,8 @@ export function CustomCursor() {
       return { mode: 'default', isInput: false, label: labelled };
     };
 
-    const handlePointerMove = (e: PointerEvent) => {
-      lastPosRef.current = { x: e.clientX, y: e.clientY };
-      setHasMoved(true);
-
-      arrowX(e.clientX);
-      arrowY(e.clientY);
-      badgeX(e.clientX);
-      badgeY(e.clientY);
-
-      const { mode: nextMode, isInput, label } = resolveCursorMode(e.target);
+    const syncUnderPointer = (target: EventTarget | null) => {
+      const { mode: nextMode, isInput, label } = resolveCursorMode(target);
       setIsHiddenOnInput(isInput);
 
       if (nextMode !== lastModeRef.current) {
@@ -122,12 +114,32 @@ export function CustomCursor() {
       }
     };
 
+    const handlePointerMove = (e: PointerEvent) => {
+      lastPosRef.current = { x: e.clientX, y: e.clientY };
+      setHasMoved(true);
+
+      arrowX(e.clientX);
+      arrowY(e.clientY);
+      badgeX(e.clientX);
+      badgeY(e.clientY);
+
+      syncUnderPointer(e.target);
+    };
+
+    const handleScrollSync = () => {
+      const { x, y } = lastPosRef.current;
+      if (x >= 0 && y >= 0) {
+        syncUnderPointer(document.elementFromPoint(x, y));
+      }
+    };
+
     const handleMouseLeave = () => setHasMoved(false);
     const handleMouseEnter = () => setHasMoved(true);
     const handlePointerDown = () => setIsPressed(true);
     const handlePointerUp = () => setIsPressed(false);
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('scroll', handleScrollSync, { passive: true });
     document.addEventListener('mouseleave', handleMouseLeave);
     document.addEventListener('mouseenter', handleMouseEnter);
     window.addEventListener('pointerdown', handlePointerDown);
@@ -135,6 +147,7 @@ export function CustomCursor() {
 
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('scroll', handleScrollSync);
       document.removeEventListener('mouseleave', handleMouseLeave);
       document.removeEventListener('mouseenter', handleMouseEnter);
       window.removeEventListener('pointerdown', handlePointerDown);
@@ -189,6 +202,7 @@ export function CustomCursor() {
         className="fixed top-0 left-0 pointer-events-none z-[9999]"
         style={{
           opacity: isVisible ? 1 : 0,
+          filter: 'hue-rotate(var(--color-twist, 0deg))',
           transition: 'opacity 0.2s ease',
           willChange: 'transform',
         }}

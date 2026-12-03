@@ -101,7 +101,9 @@ export function KineticMarquee() {
       style={{
         backgroundColor: 'var(--bg-2)',
         borderColor: 'var(--line)',
-        backgroundImage: 'linear-gradient(90deg, rgba(255,90,54,0.08) 0%, rgba(255,90,54,0.02) 50%, rgba(255,90,54,0.08) 100%)',
+        backgroundImage:
+          'linear-gradient(90deg, rgba(var(--accent-rgb, 255, 90, 54), 0.14) 0%, rgba(var(--accent-rgb, 255, 90, 54), 0.03) 50%, rgba(var(--accent-rgb, 255, 90, 54), 0.14) 100%)',
+        filter: 'hue-rotate(var(--color-twist, 0deg))',
       }}
       aria-hidden="true"
     >
