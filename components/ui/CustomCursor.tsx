@@ -14,6 +14,7 @@ export function CustomCursor() {
   const [isPressed, setIsPressed] = useState(false);
   const [hasMoved, setHasMoved] = useState(false);
   const [isHiddenOnInput, setIsHiddenOnInput] = useState(false);
+  const [isEaten, setIsEaten] = useState(false);
 
   const arrowRef = useRef<HTMLDivElement>(null);
   const badgeRef = useRef<HTMLDivElement>(null);
@@ -137,9 +138,22 @@ export function CustomCursor() {
     const handleMouseEnter = () => setHasMoved(true);
     const handlePointerDown = () => setIsPressed(true);
     const handlePointerUp = () => setIsPressed(false);
+    const handleDinoCursor = (e: Event) => {
+      const detail = (e as CustomEvent<{ eaten?: boolean }>).detail;
+      const eaten = Boolean(detail?.eaten);
+      setIsEaten(eaten);
+      if (!eaten && arrowEl && badgeEl) {
+        gsap.fromTo(
+          [arrowEl, badgeEl],
+          { scale: 0.25 },
+          { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.45)', overwrite: 'auto' }
+        );
+      }
+    };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('scroll', handleScrollSync, { passive: true });
+    window.addEventListener('vts-dino-cursor', handleDinoCursor);
     document.addEventListener('mouseleave', handleMouseLeave);
     document.addEventListener('mouseenter', handleMouseEnter);
     window.addEventListener('pointerdown', handlePointerDown);
@@ -148,6 +162,7 @@ export function CustomCursor() {
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('scroll', handleScrollSync);
+      window.removeEventListener('vts-dino-cursor', handleDinoCursor);
       document.removeEventListener('mouseleave', handleMouseLeave);
       document.removeEventListener('mouseenter', handleMouseEnter);
       window.removeEventListener('pointerdown', handlePointerDown);
@@ -157,7 +172,7 @@ export function CustomCursor() {
 
   if (!enabled) return null;
 
-  const isVisible = hasMoved && !isHiddenOnInput;
+  const isVisible = hasMoved && !isHiddenOnInput && !isEaten;
   const isPillMode = mode === 'view' || mode === 'drag' || mode === 'code';
   const isLinkMode = mode === 'link';
 

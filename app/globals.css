@@ -387,3 +387,54 @@ body {
     color: #111111 !important;
   }
 }
+
+/* Cute DinoBuddy mascot walk & chomp keyframes */
+@keyframes vts-dino-hop {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+
+@keyframes vts-dino-stride-a {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(3px, -3px); }
+}
+
+@keyframes vts-dino-stride-b {
+  0%, 100% { transform: translate(2px, -3px); }
+  50% { transform: translate(-2px, 0); }
+}
+
+@keyframes vts-dino-jaw-chomp {
+  0%, 100% { transform: translateY(0) rotate(0deg); transform-origin: 36px 24px; }
+  50% { transform: translateY(3px) rotate(14deg); transform-origin: 36px 24px; }
+}
+
+@keyframes vts-dino-chomp-body {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.06, 0.95) rotate(-4deg); }
+}
+
+.vts-dino-hop {
+  animation: vts-dino-hop 0.24s ease-in-out infinite;
+}
+
+.vts-dino-leg-a {
+  animation: vts-dino-stride-a 0.24s ease-in-out infinite;
+}
+
+.vts-dino-leg-b {
+  animation: vts-dino-stride-b 0.24s ease-in-out infinite;
+}
+
+.vts-dino-jaw-chomp {
+  animation: vts-dino-jaw-chomp 0.22s ease-in-out infinite;
+}
+
+.vts-dino-jaw-open {
+  transform: translateY(3px) rotate(16deg);
+  transform-origin: 36px 24px;
+}
+
+.vts-dino-chomp-body {
+  animation: vts-dino-chomp-body 0.22s ease-in-out infinite;
+}

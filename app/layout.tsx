@@ -4,6 +4,7 @@ import '@/app/globals.css';
 import { LenisProvider } from '@/lib/lenis';
 import { Preloader } from '@/components/layout/Preloader';
 import { CustomCursor } from '@/components/ui/CustomCursor';
+import { DinoBuddy } from '@/components/ui/DinoBuddy';
 import { loadAllContent } from '@/lib/content-server';
 import { generateBaseMetadata, generatePersonJsonLd, generateWebSiteJsonLd, viewport as baseViewport } from '@/lib/metadata';
 import { JsonLdScript } from '@/components/seo/JsonLd';
@@ -63,6 +64,7 @@ export default async function RootLayout({
         <LenisProvider>
           <Preloader name={name} city={city} />
           <CustomCursor />
+          <DinoBuddy />
           {children}
         </LenisProvider>
 
